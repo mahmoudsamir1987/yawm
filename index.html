@@ -219,6 +219,8 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .fixbox{justify-self:start;max-width:88%;background:#FFF6EC;border:1px solid #FFDCB8;border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.55}
 .fixbox b{color:#C2410C}
 .fixbox .hint{margin:4px 0 0;font-size:12px}
+.sent{font-size:23px;line-height:1.55;font-weight:700;text-align:center;letter-spacing:.2px}
+.wbad{color:#DC2626;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
 #nav{position:fixed;inset:auto 0 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5;box-shadow:0 -6px 24px -18px rgba(18,19,43,.5)}
 #nav button{flex:1;background:none;border:0;padding:11px 4px 13px;font-weight:800;font-size:11.5px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
 #nav button.on{color:var(--pri)}
@@ -748,6 +750,10 @@ function home(){
       ico('book'),
       h('div',{class:'ct'},h('b',{},rec.t),h('span',{dir:'ltr'},rec.w.length+' كلمات · '+rec.w[0][0])),
       h('button',{class:'go',onclick:()=>learn(rec,0)},'كمّل')));
+  parts.push(h('button',{class:'cont',onclick:()=>readDrill()},
+      ico('book'),
+      h('div',{class:'ct'},h('b',{},'اقراها صح'),h('span',{},'اقرا جملة وأنا أصحح كلماتك')),
+      h('span',{class:'go'},'ابدأ')));
   parts.push(h('button',{class:'cont',onclick:()=>startDrill()},
       ico('mic'),
       h('div',{class:'ct'},h('b',{},'تدريب النطق'),h('span',{},'اتكلم وأنا أصحّح نطقك')),
@@ -1621,6 +1627,120 @@ function speakDrillAI(){
         h('p',{class:'mute'},w.ar),
         h('button',{class:'speak',onclick:()=>say(w.en)},'استمع'),
         talk,heard,tip),
+      next),false);
+  }
+  step();
+}
+
+const SENT=[
+ 'I would like a cup of coffee, please.',
+ 'Can you tell me where the station is?',
+ 'She has been working here for three years.',
+ 'I am looking forward to meeting you.',
+ 'Could you speak more slowly, please?',
+ 'My brother is taller than me.',
+ 'We went to the beach last weekend.',
+ 'I think this restaurant is too expensive.',
+ 'How long does it take to get there?',
+ 'He does not like waking up early.',
+ 'I have never been to London before.',
+ 'What time does the meeting start?',
+ 'She said she would call me later.',
+ 'I need to buy some bread and milk.',
+ 'They are going to travel next month.',
+ 'The weather is much better today.',
+ 'I forgot my keys at home this morning.',
+ 'Do you know how to get to the airport?',
+ 'This is the best film I have ever seen.',
+ 'I would rather stay at home tonight.',
+ 'Please send me the report by Friday.',
+ 'He is responsible for the new project.',
+ 'I am not sure if I can come.',
+ 'We should leave before it gets dark.',
+ 'She apologized for being late.',
+ 'The train leaves at half past seven.',
+ 'I have been learning English for two years.',
+ 'Could you help me with this exercise?',
+ 'My parents live in a small village.',
+ 'I am afraid I do not understand.',
+ 'He suggested going to the cinema.',
+ 'It depends on the price.',
+ 'I would like to book a table for two.',
+ 'She is looking for a new job.',
+ 'The food was delicious but the service was slow.',
+ 'I usually wake up at six in the morning.',
+ 'We have known each other since school.',
+ 'Can I pay by card?',
+ 'He has just finished his homework.',
+ 'Would you mind opening the window?'
+];
+
+/* ---------- اقراها صح: نطق الجمل ---------- */
+function readDrill(){
+  if(!GKEY){
+    return mount(h('div',{class:'gap'},
+      h('div',{class:'hd'},h('div',{class:'l'},'اقراها صح'),h('button',{class:'x',onclick:()=>go('home')},ico('back'))),
+      h('div',{class:'card center gap'},
+        h('div',{class:'big'},'محتاج مفتاح'),
+        h('p',{class:'hint'},'الشاشة دي محتاجة مفتاح Google AI Studio. بيتحفظ على تليفونك ومش بيتبعت لحد.'),
+        h('button',{class:'btn',onclick:()=>settings()},'افتح الإعدادات'),
+        h('button',{class:'btn ghost',onclick:()=>go('home')},'ارجع'))));
+  }
+  const list=shuffle(SENT.slice()).slice(0,6);
+  let i=0,good=0;
+  function step(){
+    if(i>=list.length)return resultScreen('خلصت القراية',['نطقت '+good+' من '+list.length+' جملة صح'],'العودة',()=>go('home'));
+    const target=list[i];
+    const sentEl=h('div',{class:'sent',dir:'ltr'},target);
+    const heard=h('p',{class:'hint'},'');
+    const tip=h('div',{class:'verdict'},'');
+    const next=h('button',{class:'btn ghost',onclick:()=>{i++;step();}},'اللي بعدها');next.hidden=true;
+    const norm=w=>String(w).toLowerCase().replace(/[^a-z']/g,'');
+    function paint(bad){
+      const set=new Set((bad||[]).map(norm));
+      sentEl.replaceChildren.apply(sentEl,target.split(' ').map(w=>h('span',{class:set.has(norm(w))?'wbad':''},w+' ')));
+    }
+    const rec=h('button',{class:'btn',onclick:async()=>{
+      if(rec.dataset.busy)return;
+      rec.dataset.busy='1';
+      tip.className='verdict';tip.textContent='';heard.textContent='';paint([]);
+      rec.textContent='بسمعك... اقرا الجملة بصوت عالى';
+      let wav;
+      try{wav=await recordWav(6500);}
+      catch(e){
+        rec.dataset.busy='';rec.textContent='اقرا الجملة';
+        tip.className='verdict bad';
+        tip.textContent=(e&&e.name==='NotAllowedError')?'لازم تسمح للميكروفون من المتصفح':'التسجيل مش شغال على المتصفح ده';
+        return;
+      }
+      rec.textContent='بحلل نطقك...';
+      try{
+        const prompt='You are an English pronunciation coach for an Egyptian Arabic speaker. The target sentence is: "'+target+'"\nListen to the recording of them reading it. Answer ONLY in this exact format, three lines, nothing else:\nHEARD: <the sentence as you actually heard it>\nBAD: <comma separated list of the words from the TARGET sentence that were mispronounced or unclear; write NONE if every word was clear>\nTIP: <for each bad word, one item in Egyptian Arabic in this shape: word: قلت X والصح Y. Separate items with ||. If BAD is NONE write نطقك صح>';
+        const t=await gemParts([{text:prompt},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],320);
+        const bm=/BAD:\s*(.+)/i.exec(t);
+        const bad=((bm&&bm[1])||'').split(/[,،]/).map(x=>x.trim()).filter(x=>x&&!/^none$/i.test(x)&&!/^لا$/i.test(x));
+        const hm=/HEARD:\s*(.+)/i.exec(t);
+        if(hm&&hm[1].trim())heard.textContent='سمعت: '+hm[1].trim();
+        paint(bad);
+        const tm=/TIP:\s*([\s\S]+)/i.exec(t);
+        if(!bad.length){good++;tip.className='verdict ok';tip.textContent='نطقك صح ✓';}
+        else{
+          tip.className='verdict bad';
+          const lines=((tm&&tm[1])||'').split('||').map(x=>x.trim()).filter(Boolean);
+          tip.textContent=lines.length?lines.join('\n'):'فيه كلمات محتاجة تتظبط، اسمع الجملة وجرب تانى.';
+        }
+        next.hidden=false;
+      }catch(e){
+        tip.className='verdict bad';
+        tip.textContent='مش عارف أحلل دلوقتي. اتأكد من المفتاح والنت.';
+      }
+      rec.dataset.busy='';rec.textContent='اقرا الجملة';
+    }},'اقرا الجملة');
+    const listen=h('button',{class:'speak',onclick:()=>say(target)},'استمع');
+    mount(h('div',{class:'quiz'},
+      h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('home')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/list.length*100)+'%'}))),
+      h('p',{class:'qt'},'جملة '+(i+1)+' من '+list.length),
+      h('div',{class:'card center gap'},sentEl,listen,rec,heard,tip),
       next),false);
   }
   step();
