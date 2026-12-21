@@ -1439,42 +1439,80 @@ function encodeWav(audio){
   for(let i=0;i<len;i++){const s=Math.max(-1,Math.min(1,out[i]));v.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;}
   return buf;
 }
-let recCtl=null;
+let recCtl=null,LASTPEAK=0;
 async function startRec(){
   if(recCtl)throw new Error('busy');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no-mic');
-  if(typeof MediaRecorder==='undefined')throw new Error('no-rec');
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const mr=new MediaRecorder(stream);const chunks=[];
-  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-  mr.start();
-  recCtl={mr:mr,stream:stream,chunks:chunks};
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)throw new Error('no-audio');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const ctx=new AC();
+  try{if(ctx.state==='suspended')await ctx.resume();}catch(e){}
+  const src=ctx.createMediaStreamSource(stream);
+  const proc=ctx.createScriptProcessor(4096,1,1);
+  const bufs=[];let peak=0;
+  proc.onaudioprocess=function(ev){
+    const d=ev.inputBuffer.getChannelData(0);
+    const copy=new Float32Array(d.length);copy.set(d);bufs.push(copy);
+    for(let i=0;i<d.length;i+=8){const a=Math.abs(d[i]);if(a>peak)peak=a;}
+  };
+  const mute=ctx.createGain();mute.gain.value=0;
+  src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+  recCtl={ctx:ctx,stream:stream,src:src,proc:proc,mute:mute,bufs:bufs,sr:ctx.sampleRate,peak:function(){return peak;}};
 }
 async function stopRec(){
   if(!recCtl)throw new Error('not-recording');
-  const mr=recCtl.mr,stream=recCtl.stream,chunks=recCtl.chunks;recCtl=null;
-  const stopped=new Promise(r=>{mr.onstop=r;});
-  mr.stop();await stopped;
-  try{stream.getTracks().forEach(t=>t.stop());}catch(e){}
-  const blob=new Blob(chunks,{type:(chunks[0]&&chunks[0].type)||'audio/webm'});
-  const ab=await blob.arrayBuffer();
-  const AC=window.AudioContext||window.webkitAudioContext;
-  const ctx=new AC();
-  const audio=await ctx.decodeAudioData(ab);
-  try{ctx.close();}catch(e){}
-  return encodeWav(audio);
+  const c=recCtl;recCtl=null;
+  try{c.proc.disconnect();c.src.disconnect();c.mute.disconnect();}catch(e){}
+  try{c.stream.getTracks().forEach(t=>t.stop());}catch(e){}
+  const bufs=c.bufs,sr=c.sr;LASTPEAK=c.peak();
+  let len=0;for(let i=0;i<bufs.length;i++)len+=bufs[i].length;
+  try{await c.ctx.close();}catch(e){}
+  if(!len)throw new Error('مفيش صوت');
+  const flat=new Float32Array(len);let o=0;
+  for(let i=0;i<bufs.length;i++){flat.set(bufs[i],o);o+=bufs[i].length;}
+  return pcmToWav(flat,sr);
+}
+function pcmToWav(samples,srIn){
+  const sr=16000,ratio=(srIn||48000)/sr;
+  const len=Math.max(1,Math.floor(samples.length/ratio));
+  const out=new Float32Array(len);
+  for(let i=0;i<len;i++){
+    const t=i*ratio,i0=Math.floor(t),i1=Math.min(i0+1,samples.length-1),f=t-i0;
+    out[i]=samples[i0]*(1-f)+samples[i1]*f;
+  }
+  const buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVE');w(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  w(36,'data');v.setUint32(40,len*2,true);
+  let o=44;
+  for(let i=0;i<len;i++){const x=Math.max(-1,Math.min(1,out[i]));v.setInt16(o,x<0?x*0x8000:x*0x7FFF,true);o+=2;}
+  return buf;
 }
 async function recordWav(ms){
   await startRec();
   await new Promise(r=>setTimeout(r,ms));
   return await stopRec();
 }
+const HALLUC=/^(thank you|thanks|thanks for watching|thank you for watching|please subscribe|bye|you)[.!,?\s]*$/i;
 async function transcribe(wav){
+  if(LASTPEAK<0.015)return '';
+  let out='';
   if(GQKEY){
-    try{return await groqSTT(wav);}catch(e){LASTERR='whisper: '+(e.message||'');}
+    try{out=await groqSTT(wav);}catch(e){LASTERR='whisper: '+(e.message||'');}
   }
-  const t=await gemParts([{text:'Transcribe the English speech in this audio exactly as it was spoken, plain English words only. If there is no speech, reply with an empty string.'},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],200);
-  return String(t||'').trim();
+  if(out){
+    const t=String(out).trim();
+    if(HALLUC.test(t)&&LASTPEAK<0.05)return '';
+    return t;
+  }
+  if(!GQKEY){
+    const t=await gemParts([{text:'Transcribe the English speech in this audio exactly as it was spoken, plain English words only. If there is no speech, reply with an empty string.'},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],200);
+    return String(t||'').trim();
+  }
+  return '';
 }
 async function gemParts(parts,maxTok){
   const body={contents:[{role:'user',parts:parts}],generationConfig:{temperature:0.35,maxOutputTokens:maxTok||400}};
@@ -1492,7 +1530,7 @@ function diagnose(){
       const wav=await recordWav(3000);
       micBtn.textContent='بفهم...';
       const t=await transcribe(wav);
-      micOut.textContent='التفريغ: '+(t||'(فاضي)');
+      micOut.textContent='مستوى الصوت: '+LASTPEAK.toFixed(3)+' — التفريغ: '+(t||'(فاضي)');
     }catch(e){
       micOut.textContent='فشل التسجيل/التفريغ: '+(e.message||e.name||'');
     }
