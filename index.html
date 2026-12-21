@@ -701,7 +701,7 @@ async function gemTTS(text){
     try{
       const body={contents:[{role:'user',parts:[{text:'Read this English sentence aloud clearly and naturally: '+text}]}],
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}};
-      const r=await fetch(GM+m+':generateContent?key='+encodeURIComponent(GKEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const r=await fetchT(GM+m+':generateContent?key='+encodeURIComponent(GKEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},25000);
       const j=await r.json();
       const p=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
       if(!p){LASTERR='tts '+m+': '+((j&&j.error&&j.error.message)||'no candidates');continue;}
@@ -836,7 +836,7 @@ function welcome(){
       h('p',{},'دروس قصيرة كل يوم، وقواعد مشروحة بالعربي والإنجليزي، ومراجعة ذكية تثبّت الكلمات.')),
     h('div',{class:'wfeat'},
       h('div',{},ico('check'),'33 قاعدة مشروحة بالعربي والإنجليزي'),
-      h('div',{},ico('check'),'150 كلمة في 25 وحدة، بتمارين ومراجعة'),
+      h('div',{},ico('check'),'300 كلمة في 30 وحدة، بتمارين ومراجعة'),
       h('div',{},ico('check'),'5 دقايق في اليوم تكفي')),
     h('button',{class:'btn',onclick:placement},'اختبر مستواك (دقيقتان)'),
     h('button',{class:'btn ghost',onclick:()=>{S.level=0;save();go('home');}},'أنا مبتدئ، ابدأ من الصفر'));
@@ -1398,11 +1398,28 @@ let GMODEL='';try{GMODEL=localStorage.getItem(AMODEL)||'';}catch(e){}
 const GM='https://generativelanguage.googleapis.com/v1beta/models/';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 
+function fetchT(url,opt,ms){
+  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  const t=setTimeout(function(){if(ctl){try{ctl.abort();}catch(e){}}},ms||25000);
+  const o=Object.assign({},opt||{});
+  if(ctl)o.signal=ctl.signal;
+  return fetch(url,o).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;});
+}
+const AMODELS='yawm_models_cache';
+let MCACHE=null,MCACHE_TS=0;
+try{
+  const c=JSON.parse(localStorage.getItem(AMODELS)||'null');
+  if(c&&c.ts&&(Date.now()-c.ts)<86400000&&c.list&&c.list.length){MCACHE=c.list;MCACHE_TS=c.ts;}
+}catch(e){}
 async function modelList(){
   const out=[];
   if(GMODEL)out.push(GMODEL);
+  if(MCACHE&&MCACHE.length){
+    MCACHE.forEach(function(n){if(out.indexOf(n)<0)out.push(n);});
+    return out;
+  }
   try{
-    const r=await fetch(GM+'?key='+encodeURIComponent(GKEY));
+    const r=await fetchT(GM+'?key='+encodeURIComponent(GKEY),null,12000);
     const j=await r.json();
     const names=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).indexOf('generateContent')>=0)
       .map(m=>String(m.name||'').replace(/^models\//,''));
@@ -1411,6 +1428,7 @@ async function modelList(){
       const m=n.match(/(\d+)[.-](\d+)/);if(m)sc+=parseFloat(m[1]+'.'+m[2]);return sc;};
     names.sort((a,b)=>rank(b)-rank(a));
     names.forEach(n=>{if(out.indexOf(n)<0)out.push(n);});
+    if(names.length){MCACHE=names.slice();MCACHE_TS=Date.now();try{localStorage.setItem(AMODELS,JSON.stringify({ts:MCACHE_TS,list:MCACHE}));}catch(e){}}
   }catch(e){}
   ['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite'].forEach(n=>{if(out.indexOf(n)<0)out.push(n);});
   return out;
@@ -1426,9 +1444,9 @@ async function callGem(body){
     for(let a=0;a<2;a++){
       r=null;j=null;
       try{
-        r=await fetch(GM+m+':generateContent?key='+encodeURIComponent(GKEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        r=await fetchT(GM+m+':generateContent?key='+encodeURIComponent(GKEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},30000);
         j=await r.json();
-      }catch(e){err='الشبكة: '+(e.message||'');r=null;}
+      }catch(e){err=(e&&e.name==='AbortError')?'الاتصال بطيء أو واقف. جرب تانى.':('الشبكة: '+(e.message||''));r=null;}
       if(!r){await sleep(500);continue;}
       if(r.ok)break;
       err=(j&&j.error&&j.error.message)||('HTTP '+r.status);
@@ -1660,6 +1678,9 @@ function chat(){
     CS.msgs.push({role:'user',text:t});
     const ph={role:'model',text:'...'};
     CS.msgs.push(ph);draw();inp.value='';
+    const guard=setTimeout(function(){
+      if(ph.text==='...'){ph.text='الاتصال واقف ومش بيرجع. جرب تانى.';draw();}
+    },45000);
     try{
       const hist=CS.msgs.slice(0,-2).slice(-10).map(m=>({role:m.role,text:m.text}));
       const raw=await gem(t,SYSPROMPT,hist);
@@ -1667,8 +1688,10 @@ function chat(){
       ph.text=p.text;
       const u=CS.msgs[CS.msgs.length-2];
       if(u&&u.role==='user'&&p.fix){u.fix=p.fix;u.why=p.why;}
+      clearTimeout(guard);
       draw();say(p.text);
     }catch(e){
+      clearTimeout(guard);
       const m=String(e.message||'');
       ph.text=/high demand|overload|temporarily|429|503|UNAVAILABLE/i.test(m)
         ?'جوجل مشغولة دلوقتي. جرب تانى بعد لحظة، مش مشكلة عندك.'
