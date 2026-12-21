@@ -215,6 +215,10 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .msg{padding:10px 14px;border-radius:16px;max-width:88%;border:1px solid var(--line);background:var(--card);white-space:pre-wrap}
 .msg.user{background:var(--pri);color:var(--pri-ink);justify-self:start}
 .msg.assistant{justify-self:end}
+.spk{background:none;border:0;font:inherit;font-size:14px;margin-inline-start:8px;opacity:.55;cursor:pointer;padding:0}
+.fixbox{justify-self:start;max-width:88%;background:#FFF6EC;border:1px solid #FFDCB8;border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.55}
+.fixbox b{color:#C2410C}
+.fixbox .hint{margin:4px 0 0;font-size:12px}
 #nav{position:fixed;inset:auto 0 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5;box-shadow:0 -6px 24px -18px rgba(18,19,43,.5)}
 #nav button{flex:1;background:none;border:0;padding:11px 4px 13px;font-weight:800;font-size:11.5px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
 #nav button.on{color:var(--pri)}
@@ -1329,14 +1333,20 @@ function encodeWav(audio){
   for(let i=0;i<len;i++){const s=Math.max(-1,Math.min(1,out[i]));v.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;}
   return buf;
 }
-async function recordWav(ms){
+let recCtl=null;
+async function startRec(){
+  if(recCtl)throw new Error('busy');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no-mic');
   if(typeof MediaRecorder==='undefined')throw new Error('no-rec');
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const mr=new MediaRecorder(stream);const chunks=[];
   mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
   mr.start();
-  await new Promise(r=>setTimeout(r,ms));
+  recCtl={mr:mr,stream:stream,chunks:chunks};
+}
+async function stopRec(){
+  if(!recCtl)throw new Error('not-recording');
+  const mr=recCtl.mr,stream=recCtl.stream,chunks=recCtl.chunks;recCtl=null;
   const stopped=new Promise(r=>{mr.onstop=r;});
   mr.stop();await stopped;
   try{stream.getTracks().forEach(t=>t.stop());}catch(e){}
@@ -1347,6 +1357,15 @@ async function recordWav(ms){
   const audio=await ctx.decodeAudioData(ab);
   try{ctx.close();}catch(e){}
   return encodeWav(audio);
+}
+async function recordWav(ms){
+  await startRec();
+  await new Promise(r=>setTimeout(r,ms));
+  return await stopRec();
+}
+async function transcribe(wav){
+  const t=await gemParts([{text:'Transcribe the English speech in this audio exactly as it was spoken, plain English words only. If there is no speech, reply with an empty string.'},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],200);
+  return String(t||'').trim();
 }
 async function gemParts(parts,maxTok){
   const body={contents:[{role:'user',parts:parts}],generationConfig:{temperature:0.35,maxOutputTokens:maxTok||400}};
@@ -1394,12 +1413,28 @@ function settings(){
       h('p',{class:'hint'},SR?'مدعوم في المتصفح ده ✓':'المتصفح ده مش بيدعم الميكروفون. افتح التطبيق من Chrome على أندرويد.'))));
 }
 
+const SYSPROMPT='You are a friendly English conversation partner for an Egyptian Arabic speaker who is learning English. '
++'Speak simple English at A2-B1 level. '
++'You must answer ONLY in this exact format, three lines, nothing else:\n'
++'SAY: <your English reply, under 25 words, always ending with one short question>\n'
++'FIX: <if the learner made a grammar or vocabulary mistake, or wrote in Arabic, write the correct English sentence they should have said; if their sentence was already correct write exactly OK>\n'
++'WHY: <if you wrote a correction, one short sentence in Egyptian Arabic explaining what was wrong; otherwise leave this line empty>\n'
++'Never use Arabic inside SAY or FIX. Never explain anything inside SAY.';
+
 const SCEN=[
- {id:'rest',t:'مطعم',sys:'You are a friendly waiter in a London restaurant. Speak simple English at A2 level. Ask what the customer wants, suggest one dish, take the order, then bring the bill. Every reply under 25 words. Never use Arabic. Always end with one short question.'},
- {id:'air',t:'مطار',sys:'You are an airline check-in agent at an airport. Speak simple English at A2 level. Ask for passport, destination, bags, and seat preference. Every reply under 25 words. Never use Arabic. Always end with one short question.'},
- {id:'job',t:'مقابلة عمل',sys:'You are a hiring manager interviewing a candidate for a junior job. Ask one simple interview question at a time (A2-B1 English). Every reply under 25 words. Never use Arabic. React briefly to their answer, then ask the next question.'},
- {id:'free',t:'كلام حر',sys:'You are a warm English conversation partner for an Egyptian learner. Speak simple English (A2-B1). Keep every reply under 30 words, correct at most one mistake per turn by repeating the correct sentence naturally, and always end with a question.'}
+ {id:'rest',t:'مطعم',hi:'Good evening! Welcome to our restaurant. What would you like to order?'},
+ {id:'air',t:'مطار',hi:'Hello! Welcome to check-in. Can I see your passport, please?'},
+ {id:'job',t:'مقابلة عمل',hi:'Thanks for coming in today. Tell me a little about yourself.'},
+ {id:'free',t:'كلام حر',hi:'Hey! Good to see you. How was your day?'}
 ];
+function parseReply(raw){
+  const pick=function(k){const re=new RegExp(k+'\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:SAY|FIX|WHY)\\s*:|$)','i');const m=re.exec(raw);return m?m[1].trim():'';};
+  let a=pick('SAY'),f=pick('FIX'),w=pick('WHY');
+  if(!a)a=String(raw||'').trim();
+  if(!f||/^ok\.?$/i.test(f))f='';
+  if(!f)w='';
+  return {text:a,fix:f,why:w};
+}
 let CS={scen:'rest',msgs:[]};
 
 function listen(onText,onErr){
@@ -1424,23 +1459,36 @@ function chat(){
         h('button',{class:'btn ghost',onclick:()=>go('home')},'ارجع للدروس'))));
   }
   const box=h('div',{class:'msgs'});
-  const inp=h('input',{type:'text',dir:'ltr',placeholder:'اكتب هنا...'});
+  const inp=h('input',{type:'text',dir:'ltr',placeholder:'Type in English...'});
   const mic=h('button',{class:'mic',html:SVG.mic});
   const send=h('button',{class:'send',html:SVG.send});
+  const status=h('p',{class:'hint'},'اتكلم إنجليزي أو اكتب. هرد عليك بالإنجليزي وأصححلك غلطك.');
   const scn=h('div',{class:'scn'},SCEN.map(x=>h('button',{class:'chip'+(x.id===CS.scen?' on':''),onclick:()=>{CS={scen:x.id,msgs:[]};chat();}},x.t)));
-  function draw(){
-    box.replaceChildren(...CS.msgs.map(m=>h('div',{class:'msg '+(m.role==='user'?'user':'assistant'),dir:'auto'},m.text)));
-    box.scrollIntoView?0:0;
+  function node(m){
+    if(m.role==='user'){
+      const out=[h('div',{class:'msg user',dir:'auto'},m.text)];
+      if(m.fix)out.push(h('div',{class:'fixbox'},
+        h('b',{},'✍️ الصح: '),h('span',{dir:'ltr'},m.fix),
+        m.why?h('p',{class:'hint'},m.why):''));
+      return out;
+    }
+    return [h('div',{class:'msg assistant',dir:'auto'},m.text,
+      h('button',{class:'spk',onclick:()=>say(m.text)},'🔊'))];
   }
+  function draw(){box.replaceChildren.apply(box,[].concat.apply([],CS.msgs.map(node)));}
   async function sendText(t){
     t=String(t||'').trim();if(!t)return;
     CS.msgs.push({role:'user',text:t});
     const ph={role:'model',text:'...'};
     CS.msgs.push(ph);draw();inp.value='';
     try{
-      const hist=CS.msgs.slice(0,-2).slice(-10);
-      const out=await gem(t,SCEN.find(x=>x.id===CS.scen).sys,hist);
-      ph.text=out;draw();say(out);
+      const hist=CS.msgs.slice(0,-2).slice(-10).map(m=>({role:m.role,text:m.text}));
+      const raw=await gem(t,SYSPROMPT,hist);
+      const p=parseReply(raw);
+      ph.text=p.text;
+      const u=CS.msgs[CS.msgs.length-2];
+      if(u&&u.role==='user'&&p.fix){u.fix=p.fix;u.why=p.why;}
+      draw();say(p.text);
     }catch(e){
       const m=String(e.message||'');
       ph.text=/API key|API_KEY|permission|403|400/i.test(m)?'المفتاح مش مقبول. افتح الإعدادات وحط مفتاح صح من Google AI Studio.':('مش قادر أوصل: '+m);
@@ -1449,21 +1497,41 @@ function chat(){
   }
   send.addEventListener('click',()=>sendText(inp.value));
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')sendText(inp.value);});
-  mic.addEventListener('click',()=>{
-    mic.classList.add('on');
-    listen(t=>{mic.classList.remove('on');sendText(t);},err=>{
-      mic.classList.remove('on');
-      if(err==='no-speech')return;
-      alert(err==='unsupported'?'المتصفح مش بيدعم الميكروفون. افتح من Chrome.':'الميكروفون مش شغال: '+err);
-    });
+  let recording=false;
+  mic.addEventListener('click',async()=>{
+    if(!recording){
+      try{await startRec();}
+      catch(e){
+        alert(e&&e.name==='NotAllowedError'?'لازم تسمح للميكروفون من المتصفح، وبعدين دوس تانى.':'الميكروفون مش شغال على المتصفح ده. اكتب هنا عادى.');
+        return;
+      }
+      recording=true;mic.classList.add('on');
+      status.textContent='بسمعك... اتكلم وبعدين دوس على المايك تانى.';
+      return;
+    }
+    recording=false;mic.classList.remove('on');
+    status.textContent='بفهم كلامك...';
+    try{
+      const wav=await stopRec();
+      const t=await transcribe(wav);
+      if(!t){status.textContent='مسمعتش حاجة، جرّب تانى.';return;}
+      status.textContent='اتكلم إنجليزي أو اكتب. هرد عليك بالإنجليزي وأصححلك غلطك.';
+      await sendText(t);
+    }catch(e){
+      status.textContent='مش عارف أسمعك: '+(e.message||'');
+    }
   });
-  if(!CS.msgs.length)CS.msgs.push({role:'model',text:'Hi! I am your English teacher. Let us start. What would you like to order?'});
+  if(!CS.msgs.length){
+    const hi=SCEN.find(x=>x.id===CS.scen).hi;
+    CS.msgs.push({role:'model',text:hi});
+  }
   mount(h('div',{class:'chatwrap'},
     h('div',{class:'hd'},h('div',{class:'l'},'المحادثة'),h('button',{class:'x',onclick:()=>go('home')},ico('back'))),
     scn,box,
     h('div',{class:'composer'},mic,inp,send),
-    h('p',{class:'hint'},SR?'اضغط المايك واتكلم إنجليزي، أو اكتب.':'المايك محتاج Chrome على أندرويد. تقدر تكتب هنا عادي.')),false);
+    status),false);
   draw();
+  say(CS.msgs[CS.msgs.length-1].text);
 }
 
 /* ---------- تدريب النطق ---------- */
