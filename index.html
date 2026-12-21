@@ -1285,18 +1285,34 @@ doctor:['عند الدكتور',"Hello. What seems to be the problem today?"]};
 let chatLog=[],scn='free';
 /* ---------- الذكاء الاصطناعي: محادثة بالصوت + تدريب نطق ---------- */
 const AKEY='yawm_gem_key';
+const AMODEL='yawm_gem_model';
 let GKEY='';try{GKEY=localStorage.getItem(AKEY)||'';}catch(e){}
+let GMODEL='';try{GMODEL=localStorage.getItem(AMODEL)||'';}catch(e){}
 const GM='https://generativelanguage.googleapis.com/v1beta/models/';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 
-async function gem(prompt,sys,hist){
-  const body={contents:[],generationConfig:{temperature:0.85,maxOutputTokens:300}};
-  if(sys)body.systemInstruction={parts:[{text:sys}]};
-  (hist||[]).forEach(m=>body.contents.push({role:m.role==='model'?'model':'user',parts:[{text:m.text}]}));
-  body.contents.push({role:'user',parts:[{text:prompt}]});
-  const models=['gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash'];
+async function modelList(){
+  const out=[];
+  if(GMODEL)out.push(GMODEL);
+  try{
+    const r=await fetch(GM+'?key='+encodeURIComponent(GKEY));
+    const j=await r.json();
+    const names=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).indexOf('generateContent')>=0)
+      .map(m=>String(m.name||'').replace(/^models\//,''));
+    const rank=n=>{let sc=0;if(/flash/i.test(n))sc+=10;if(/lite/i.test(n))sc-=2;if(/pro/i.test(n))sc-=6;
+      if(/embedding|tts|image|vision|aqa|learnlm|robotics|computer/i.test(n))sc-=100;
+      const m=n.match(/(\d+)[.-](\d+)/);if(m)sc+=parseFloat(m[1]+'.'+m[2]);return sc;};
+    names.sort((a,b)=>rank(b)-rank(a));
+    names.forEach(n=>{if(out.indexOf(n)<0)out.push(n);});
+  }catch(e){}
+  ['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite'].forEach(n=>{if(out.indexOf(n)<0)out.push(n);});
+  return out;
+}
+async function callGem(body){
+  const list=await modelList();
   let err='';
-  for(const m of models){
+  for(let i=0;i<Math.min(list.length,4);i++){
+    const m=list[i];
     let r,j;
     try{
       r=await fetch(GM+m+':generateContent?key='+encodeURIComponent(GKEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -1304,14 +1320,25 @@ async function gem(prompt,sys,hist){
     }catch(e){err='الشبكة: '+(e.message||'');continue;}
     if(!r.ok){
       err=(j&&j.error&&j.error.message)||('HTTP '+r.status);
-      if(r.status===400||r.status===403)break;
+      if(/api key|api_key|permission denied|unauthenticated/i.test(err)&&(r.status===400||r.status===403))break;
+      if(r.status===403)break;
       continue;
     }
     const p=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
-    if(p&&p.length){const t=p.map(x=>x.text||'').join('').trim();if(t)return t;}
+    if(p&&p.length){
+      const t=p.map(x=>x.text||'').join('').trim();
+      if(t){if(GMODEL!==m){GMODEL=m;try{localStorage.setItem(AMODEL,m);}catch(e){}}return t;}
+    }
     err='رد فاضي';
   }
   throw new Error(err||'فشل');
+}
+async function gem(prompt,sys,hist){
+  const body={contents:[],generationConfig:{temperature:0.85,maxOutputTokens:300}};
+  if(sys)body.systemInstruction={parts:[{text:sys}]};
+  (hist||[]).forEach(m=>body.contents.push({role:m.role==='model'?'model':'user',parts:[{text:m.text}]}));
+  body.contents.push({role:'user',parts:[{text:prompt}]});
+  return await callGem(body);
 }
 
 /* ---------- تسجيل الصوت وإرساله للذكاء ---------- */
@@ -1375,24 +1402,7 @@ async function transcribe(wav){
 }
 async function gemParts(parts,maxTok){
   const body={contents:[{role:'user',parts:parts}],generationConfig:{temperature:0.35,maxOutputTokens:maxTok||400}};
-  const models=['gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash'];
-  let err='';
-  for(const m of models){
-    let r,j;
-    try{
-      r=await fetch(GM+m+':generateContent?key='+encodeURIComponent(GKEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-      j=await r.json();
-    }catch(e){err='الشبكة: '+(e.message||'');continue;}
-    if(!r.ok){
-      err=(j&&j.error&&j.error.message)||('HTTP '+r.status);
-      if(r.status===400||r.status===403)break;
-      continue;
-    }
-    const p=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
-    if(p&&p.length){const t=p.map(x=>x.text||'').join('').trim();if(t)return t;}
-    err='رد فاضي';
-  }
-  throw new Error(err||'فشل');
+  return await callGem(body);
 }
 
 function settings(){
@@ -1403,7 +1413,7 @@ function settings(){
     save();
     if(!GKEY){st.textContent='حط المفتاح الأول.';return;}
     st.textContent='بجرّب المفتاح...';
-    try{const t=await gem('Reply with the single word: OK','You reply with one short word only.');st.textContent='شغال ✓ الموديل رد: '+t;}
+    try{const t=await gem('Reply with the single word: OK','You reply with one short word only.');st.textContent='شغال ✓ ('+(GMODEL||'؟')+') رد: '+t;}
     catch(e){st.textContent='مش شغال: '+e.message;}
   };
   mount(h('div',{class:'gap'},
