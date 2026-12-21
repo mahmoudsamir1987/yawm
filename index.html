@@ -647,7 +647,7 @@ const ALL=UNITS.flatMap(u=>u.w.map(([en,ar,ex,exAr])=>({en,ar,ex,exAr,u:u.id})))
 const INT=[0,1,2,4,7,14];
 const TTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 let VOICE=null,speechWarned=false;
-function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];VOICE=vs.find(v=>/^en/i.test(v.lang))||null;return VOICE;}catch(e){return null;}}
+function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];VOICE=vs.find(v=>/^en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;return VOICE;}catch(e){return null;}}
 if(TTS){try{pickVoice();speechSynthesis.onvoiceschanged=()=>pickVoice();}catch(e){}}
 
 /* ---------- أدوات ---------- */
@@ -667,7 +667,92 @@ const shuffle=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.f
 const norm=s=>String(s).toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const day=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
-function say(t){try{if(!TTS)return false;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t));u.lang='en-US';u.rate=.85;u.volume=1;const v=pickVoice();if(v)u.voice=v;speechSynthesis.speak(u);return true;}catch(e){return false;}}
+let AUD={},AUDIO_EL=null,TTS_WARNED=false;
+function playUrl(url){
+  try{
+    if(AUDIO_EL){try{AUDIO_EL.pause();}catch(e){}}
+    AUDIO_EL=new Audio(url);
+    AUDIO_EL.play().catch(function(){});
+  }catch(e){}
+}
+function b64ToBytes(b){
+  const bin=atob(b),n=bin.length,out=new Uint8Array(n);
+  for(let i=0;i<n;i++)out[i]=bin.charCodeAt(i);
+  return out;
+}
+function pcmToWav(bytes,rate){
+  const len=bytes.length,buf=new ArrayBuffer(44+len),v=new DataView(buf);
+  const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+len,true);w(8,'WAVE');w(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  w(36,'data');v.setUint32(40,len,true);
+  new Uint8Array(buf).set(bytes,44);
+  return new Blob([buf],{type:'audio/wav'});
+}
+async function gemTTS(text){
+  if(!GKEY)return '';
+  const list=await modelList();
+  const tts=list.filter(n=>/tts/i.test(n));
+  const cands=tts.concat(list.filter(n=>!/tts/i.test(n))).slice(0,3);
+  for(let i=0;i<cands.length;i++){
+    const m=cands[i];
+    try{
+      const body={contents:[{role:'user',parts:[{text:'Read this English sentence aloud clearly and naturally: '+text}]}],
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}};
+      const r=await fetch(GM+m+':generateContent?key='+encodeURIComponent(GKEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const j=await r.json();
+      const p=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+      if(!p)continue;
+      for(let k=0;k<p.length;k++){
+        const d=p[k].inlineData||p[k].inline_data;
+        if(d&&d.data){
+          const mt=String(d.mimeType||d.mime_type||'');
+          const rm=/rate=(\d+)/.exec(mt);
+          const rate=rm?parseInt(rm[1],10):24000;
+          return URL.createObjectURL(pcmToWav(b64ToBytes(d.data),rate));
+        }
+      }
+    }catch(e){}
+  }
+  return '';
+}
+function trySay(text){
+  return new Promise(function(resolve){
+    if(!TTS){resolve(false);return;}
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(String(text));
+      u.lang='en-US';u.rate=.85;u.volume=1;
+      const v=pickVoice();
+      if(v){u.voice=v;u.lang=v.lang;}
+      let done=false;
+      u.onstart=function(){if(!done){done=true;resolve(true);}};
+      u.onerror=function(){if(!done){done=true;resolve(false);}};
+      speechSynthesis.speak(u);
+      setTimeout(function(){
+        if(done)return;
+        done=true;
+        resolve(!!(speechSynthesis.speaking||speechSynthesis.pending));
+      },1000);
+    }catch(e){resolve(false);}
+  });
+}
+async function speak(text){
+  text=String(text||'').trim();
+  if(!text)return false;
+  const ok=await trySay(text);
+  if(ok)return true;
+  if(AUD[text]){playUrl(AUD[text]);return true;}
+  const url=await gemTTS(text);
+  if(url){AUD[text]=url;playUrl(url);return true;}
+  if(!TTS_WARNED){
+    TTS_WARNED=true;
+    if(!GKEY)alert('جهازك مفيهوش صوت إنجليزي، والتطبيق محتاج مفتاح عشان يقرا بنفسه.\n\nحط المفتاح من الإعدادات، أو نزّل صوت إنجليزي من: الإعدادات ← النظام ← تحويل النص لكلام ← Google ← نزّل الإنجليزية.');
+  }
+  return false;
+}
+function say(t){speak(t);return true;}
 function sayOrWarn(t){say(t);setTimeout(()=>{try{if(!speechSynthesis.speaking&&!speechWarned){speechWarned=true;alert('مفيش صوت إنجليزي متاح على الجهاز.\nنزّل صوت إنجليزي من إعدادات النظام (لغة وإدخال ← إخراج تحويل النص لكلام)، أو افتح التطبيق من Chrome.');}}catch(e){}},700);}
 
 /* ---------- الحفظ ---------- */
@@ -1425,6 +1510,10 @@ function settings(){
       h('button',{class:'btn',onclick:test},'احفظ واختبر'),
       st),
     h('div',{class:'card gap'},
+      h('b',{},'الصوت'),
+      h('p',{class:'hint'},'اضغط جرب الصوت. لو مسمعتش حاجة، التطبيق هيقرا بالذكاء بدل صوت الجهاز.'),
+      (function(){const b=h('button',{class:'btn ghost',onclick:async()=>{b.textContent='بجرب...';const ok=await speak('Hello! This is how English will sound in the app.');b.textContent=ok?'الصوت شغال ✓':'مش شغال';}},'جرب الصوت');return b;})()),
+    h('div',{class:'card gap'},
       h('b',{},'الميكروفون'),
       h('p',{class:'hint'},SR?'مدعوم في المتصفح ده ✓':'المتصفح ده مش بيدعم الميكروفون. افتح التطبيق من Chrome على أندرويد.'))));
 }
@@ -1513,7 +1602,7 @@ function chat(){
   }
   send.addEventListener('click',()=>sendText(inp.value));
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')sendText(inp.value);});
-  let recording=false;
+  let recording=false,recTimer=null;
   mic.addEventListener('click',async()=>{
     if(!recording){
       try{await startRec();}
@@ -1523,9 +1612,12 @@ function chat(){
       }
       recording=true;mic.classList.add('on');
       status.textContent='بسمعك... اتكلم وبعدين دوس على المايك تانى.';
+      if(recTimer)clearTimeout(recTimer);
+      recTimer=setTimeout(function(){if(recording)mic.click();},12000);
       return;
     }
     recording=false;mic.classList.remove('on');
+    if(recTimer){clearTimeout(recTimer);recTimer=null;}
     status.textContent='بفهم كلامك...';
     try{
       const wav=await stopRec();
