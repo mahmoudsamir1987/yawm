@@ -800,6 +800,807 @@ function makeItems(words,per,types){
 function startLesson(u){
   const words=ALL.filter(w=>w.u===u.id);
   runQuiz(makeItems(words,3,['mc','listen','type','fill']),{
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>يوم بيوم - تعلّم الإنجليزي</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12132B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#FBFBFD;--card:#fff;--ink:#12132B;--mute:#8B8DA8;--line:#ECECF4;
+--pri:#6D5EFC;--pri-ink:#fff;--acc:#FFC94A;--nav:#12132B;
+--ok:#1A8F5A;--okbg:#E9F7EF;--bad:#C0392B;--badbg:#FDECEA;--soft:#F1F2F8;
+--sh:0 2px 10px rgba(20,20,60,.05);--sh2:0 18px 40px -18px rgba(18,19,43,.55);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+--bg:#0B0C16;--card:#15162A;--ink:#F1F2FA;--mute:#8E90AC;--line:#252745;
+--pri:#8B7CFF;--pri-ink:#0B0C16;--nav:#05060C;--ok:#4ADE80;--okbg:#12301F;
+--bad:#F87171;--badbg:#3A1A1A;--soft:#1B1C33;--sh:0 2px 10px rgba(0,0,0,.35);--sh2:0 18px 40px -18px rgba(0,0,0,.75)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;line-height:1.6;font-size:16px}
+#app{max-width:560px;margin:0 auto;padding:0 20px 104px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.ic{display:inline-flex;align-items:center;justify-content:center}
+.ic svg{display:block}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:18px 0 4px}
+.hd .l{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.chips{display:flex;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:800;box-shadow:var(--sh)}
+.chip .ic{color:#F59E0B}
+.chip.xp .ic{color:var(--pri)}
+.goal{display:flex;gap:18px;align-items:center;background:var(--nav);color:#fff;border-radius:26px;padding:22px;margin-top:16px;box-shadow:var(--sh2)}
+.dial{width:92px;height:92px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.dial i{width:70px;height:70px;border-radius:50%;background:var(--nav);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:18px;color:#fff}
+.gt b{display:block;font-size:19px;font-weight:800;margin-bottom:4px}
+.gt span{font-size:13.5px;color:rgba(255,255,255,.62);line-height:1.6}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:26px 2px 12px}
+.sec b{font-size:17px;font-weight:800}
+.sec span{font-size:13px;color:var(--mute);font-weight:700}
+.cont{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 18px;box-shadow:var(--sh);width:100%;text-align:start;margin-bottom:9px}
+.cont .ic{width:50px;height:50px;border-radius:16px;background:var(--soft);color:var(--pri);flex:none}
+.cont .ct{flex:1;min-width:0}
+.cont .ct b{display:block;font-size:16px;font-weight:800}
+.cont .ct span{font-size:13px;color:var(--mute)}
+.go{background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:14px;padding:11px 18px;border-radius:14px;flex:none;display:inline-block}
+.go.ghost2{background:var(--soft);color:var(--mute)}
+.path{display:flex;flex-direction:column;gap:10px}
+.node{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:13px 15px;box-shadow:var(--sh);width:100%;text-align:start}
+.node .dot{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:var(--soft);color:var(--mute);font-weight:800;font-size:16px}
+.node.done .dot{background:var(--okbg);color:var(--ok)}
+.node.on .dot{background:var(--pri);color:#fff}
+.node.off{opacity:.55}
+.node .t{display:block;font-weight:800;font-size:15.5px}
+.node .s{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.node .go{margin-inline-start:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:14px;box-shadow:var(--sh)}
+.row{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:9px;text-align:start;box-shadow:var(--sh)}
+.row b{display:block;font-size:15.5px;font-weight:800}.row span{color:var(--mute);font-size:13px}
+.tag{font-size:12.5px;font-weight:800;border-radius:11px;padding:5px 12px;background:var(--soft);color:var(--mute)}
+.tag.done{background:var(--okbg);color:var(--ok)}
+.btn{background:var(--pri);color:var(--pri-ink);border-radius:16px;padding:15px 20px;font-weight:800;font-size:17px;width:100%;box-shadow:0 6px 16px -8px var(--pri)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.btn.sm{width:auto;padding:9px 16px;font-size:15px}
+h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
+.center{text-align:center}
+.big{font-size:32px;font-weight:800;margin:8px 0;word-break:break-word;letter-spacing:-.5px}
+.mute{color:var(--mute)}
+.gap>*+*{margin-top:12px}
+.speak{background:var(--soft);border:0;border-radius:999px;padding:9px 20px;font-weight:800;color:var(--pri)}
+.speak.lg{width:118px;height:118px;border-radius:50%;font-size:17px;background:var(--pri);color:var(--pri-ink);margin:14px auto;display:block;box-shadow:0 10px 24px -10px var(--pri)}
+.quiz{display:flex;flex-direction:column;min-height:calc(100vh - 40px)}
+.quiz>.btn{margin-top:auto}
+.quiz .qtop{display:flex;gap:12px;align-items:center;margin:18px 0 22px}
+.x{color:var(--mute);font-weight:800;padding:4px}
+.bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
+.qt{font-weight:800;color:var(--mute);margin:0 0 8px;font-size:14px}
+.opts{display:grid;gap:10px;margin-top:18px}
+.opt{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:15px;font-size:18px;font-weight:700;text-align:center;box-shadow:var(--sh)}
+.opt.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.typed{display:grid;gap:10px;margin-top:16px}
+.typed input{font:inherit;font-size:19px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.typed input.ok{border-color:var(--ok);background:var(--okbg)}
+.typed input.bad{border-color:var(--bad);background:var(--badbg)}
+.fb{display:none;border-radius:16px;padding:14px 16px;margin:16px 0 10px}
+.fb.show{display:block}
+.fb.ok{background:var(--okbg);color:var(--ok)}
+.fb.bad{background:var(--badbg);color:var(--bad)}
+.fb .ans{font-weight:800;margin-inline-start:8px}
+.fb .ex{margin:6px 0 0;color:var(--ink);font-size:15px;text-align:left}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center;box-shadow:var(--sh);font-size:13px;color:var(--mute);font-weight:700}
+.stat b{display:block;font-size:26px;color:var(--ink);font-weight:800}
+.prog{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:var(--pri)}
+.res{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-height:calc(100vh - 40px);justify-content:center}
+.res .ring{width:104px;height:104px;border-radius:50%;background:var(--okbg);color:var(--ok);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.res .btn{margin-top:20px}
+.scn{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chip.on{background:var(--pri);color:var(--pri-ink)}
+.msgs{display:grid;gap:8px;margin-bottom:12px}
+.msg{padding:10px 14px;border-radius:16px;max-width:88%;border:1px solid var(--line);background:var(--card);white-space:pre-wrap}
+.msg.user{background:var(--pri);color:var(--pri-ink);justify-self:start}
+.msg.assistant{justify-self:end}
+.spk{background:none;border:0;font:inherit;font-size:14px;margin-inline-start:8px;opacity:.55;cursor:pointer;padding:0}
+.fixbox{justify-self:start;max-width:88%;background:#FFF6EC;border:1px solid #FFDCB8;border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.55}
+.fixbox b{color:#C2410C}
+.fixbox .hint{margin:4px 0 0;font-size:12px}
+.sent{font-size:23px;line-height:1.55;font-weight:700;text-align:center;letter-spacing:.2px}
+.lat{direction:ltr;unicode-bidi:isolate;background:#F1EEFF;border-radius:6px;padding:0 4px;color:#3B2FA8}
+.wbad{color:#DC2626;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.diag{font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;background:#F6F7FB;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:340px;overflow:auto}
+#nav{position:fixed;inset:auto 0 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5;box-shadow:0 -6px 24px -18px rgba(18,19,43,.5)}
+#nav button{flex:1;background:none;border:0;padding:11px 4px 13px;font-weight:800;font-size:11.5px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
+#nav button.on{color:var(--pri)}
+
+.welcome{display:flex;flex-direction:column;min-height:calc(100vh - 40px);gap:14px}
+.whero{margin-top:10px;background:var(--nav);color:#fff;border-radius:26px;padding:26px 22px;text-align:center;box-shadow:var(--sh2)}
+.whero h1{font-size:26px;font-weight:800;margin:10px 0 6px}
+.whero p{color:rgba(255,255,255,.72);font-size:14px;margin:0;line-height:1.7}
+.wm{display:flex;justify-content:center}
+.wfeat{display:flex;flex-direction:column;gap:12px;margin:6px 4px}
+.wfeat div{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600}
+.wfeat .ic{color:var(--ok)}
+
+.chatwrap{display:flex;flex-direction:column;min-height:calc(100vh - 40px)}
+.chatwrap .msgs{flex:1;align-content:start;padding-bottom:8px}
+.composer{display:flex;gap:8px;align-items:center;padding-top:10px;position:sticky;bottom:70px;background:var(--bg)}
+.card input{width:100%;font:inherit;font-size:16px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.composer input{flex:1;font:inherit;font-size:16px;padding:13px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+.mic{width:52px;height:52px;border-radius:16px;background:var(--pri);color:var(--pri-ink);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px -10px var(--pri)}
+.mic.on{background:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.send{border-radius:16px;padding:14px 16px;background:var(--soft);color:var(--ink);font-weight:800;flex:none}
+.verdict{margin-top:10px;font-weight:800;font-size:15px}
+.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}
+.hint{font-size:13px;color:var(--mute);line-height:1.7}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav">
+  <button data-t="home" class="on"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg></span>الرئيسية</button>
+  <button data-t="review"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a5 5 0 0 1 5-5h7l-2-2M20 15a5 5 0 0 1-5 5H8l2 2"/></svg></span>المراجعة</button>
+  <button data-t="chat"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span>محادثة</button>
+  <button data-t="progress"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>تقدّمي</button>
+</nav>
+<script>
+/* ---------- المحتوى: كل وحدة = 6 كلمات [en, ar, مثال, ترجمة المثال] ---------- */
+const UNITS=[
+{id:'u1',lv:0,t:'التحية والتعارف',w:[
+['hello','مرحبا','Hello, my name is Sara.','مرحبا، اسمي سارة.'],
+['goodbye','مع السلامة','Goodbye, see you tomorrow.','مع السلامة، أراك غدا.'],
+['please','من فضلك','Can I have water, please?','هل أستطيع الحصول على ماء، من فضلك؟'],
+['thank you','شكرا لك','Thank you for your help.','شكرا لك على مساعدتك.'],
+['sorry','آسف','I am sorry I am late.','آسف لأنني متأخر.'],
+['nice to meet you','تشرفت بمعرفتك','Nice to meet you, Ahmed.','تشرفت بمعرفتك يا أحمد.'],
+['welcome','أهلا بك','Welcome to our home.','أهلا بك في بيتنا.'],
+['excuse me','المعذرة','Excuse me, where is the station?','لو سمحت، أين المحطة؟'],
+['good morning','صباح الخير','Good morning, teacher.','صباح الخير يا أستاذ.'],
+['how are you','إزيك','How are you today?','إزيك النهاردة؟']
+]},
+{id:'u2',lv:0,t:'الأكل والشرب',w:[
+['water','ماء','I drink water every day.','أشرب الماء كل يوم.'],
+['bread','خبز','I eat bread with cheese.','آكل الخبز مع الجبن.'],
+['rice','أرز','We have rice for lunch.','نتناول الأرز على الغداء.'],
+['chicken','دجاج','She cooks chicken tonight.','هي تطبخ الدجاج الليلة.'],
+['coffee','قهوة','He drinks coffee in the morning.','هو يشرب القهوة في الصباح.'],
+['hungry','جائع','I am very hungry now.','أنا جائع جدا الآن.'],
+['tea','شاي','I drink tea after lunch.','أشرب الشاي بعد الغداء.'],
+['milk','لبن','She buys milk every morning.','هي تشتري اللبن كل صباح.'],
+['fruit','فاكهة','I eat fruit every day.','آكل الفاكهة كل يوم.'],
+['sugar','سكر','This cake has too much sugar.','هذه الكيكة فيها سكر كثير.']
+]},
+{id:'u3',lv:0,t:'الروتين اليومي',w:[
+['wake up','يستيقظ','I wake up at seven.','أستيقظ في السابعة.'],
+['breakfast','فطور','We have breakfast together.','نتناول الفطور معا.'],
+['commute','مشوار العمل','My commute takes an hour.','مشواري إلى العمل يأخذ ساعة.'],
+['meeting','اجتماع','I have a meeting at ten.','لدي اجتماع في العاشرة.'],
+['tired','متعب','I feel tired after work.','أشعر بالتعب بعد العمل.'],
+['weekend','عطلة نهاية الأسبوع','I relax on the weekend.','أسترخي في عطلة نهاية الأسبوع.'],
+['alarm','منبه','My alarm rings at six.','المنبه يرن في السادسة.'],
+['shower','دش','I take a shower before work.','أستحم قبل العمل.'],
+['lunch','غداء','We have lunch at two.','نتناول الغداء في الثانية.'],
+['busy','مشغول','I am busy this morning.','أنا مشغول هذا الصباح.']
+]},
+{id:'u4',lv:0,t:'السفر',w:[
+['ticket','تذكرة','I bought a ticket online.','اشتريت تذكرة عبر الإنترنت.'],
+['airport','مطار','The airport is far from here.','المطار بعيد من هنا.'],
+['passport','جواز سفر','Do not forget your passport.','لا تنسَ جواز سفرك.'],
+['luggage','أمتعة','My luggage is heavy.','أمتعتي ثقيلة.'],
+['reservation','حجز','I made a reservation for two.','قمت بحجز لشخصين.'],
+['delayed','متأخر (رحلة)','Our flight is delayed.','رحلتنا متأخرة.'],
+['flight','رحلة جوية','Our flight leaves at noon.','رحلتنا تنطلق ظهرا.'],
+['visa','تأشيرة','I need a visa for this country.','أحتاج تأشيرة لهذا البلد.'],
+['gate','بوابة','The gate is number twelve.','البوابة رقم اثني عشر.'],
+['boarding pass','بطاقة صعود','Please show your boarding pass.','من فضلك أظهر بطاقة الصعود.']
+]},
+{id:'u5',lv:0,t:'الشغل والتطور',w:[
+['deadline','موعد التسليم','The deadline is on Friday.','موعد التسليم يوم الجمعة.'],
+['schedule','جدول','Please check the schedule.','من فضلك راجع الجدول.'],
+['improve','يحسّن','I want to improve my English.','أريد تحسين لغتي الإنجليزية.'],
+['experience','خبرة','She has five years of experience.','لديها خمس سنوات من الخبرة.'],
+['opportunity','فرصة','This is a great opportunity.','هذه فرصة رائعة.'],
+['achieve','يحقق','You can achieve your goals.','تستطيع تحقيق أهدافك.'],
+['boss','مدير','My boss is very friendly.','مديري ودود جدا.'],
+['promotion','ترقية','She got a promotion last month.','حصلت على ترقية الشهر الماضي.'],
+['overtime','ساعات إضافية','I work overtime this week.','أعمل ساعات إضافية هذا الأسبوع.'],
+['skill','مهارة','Speaking English is a useful skill.','التحدث بالإنجليزية مهارة مفيدة.']
+]},
+{id:'u6',lv:0,t:'التسوق',w:[
+['price','سعر','What is the price of this shirt?','ما سعر هذا القميص؟'],
+['cheap','رخيص','This bag is cheap.','هذه الحقيبة رخيصة.'],
+['expensive','غالي','The phone is too expensive.','الهاتف غالٍ جدا.'],
+['discount','خصم','There is a discount today.','يوجد خصم اليوم.'],
+['receipt','إيصال','Please keep the receipt.','من فضلك احتفظ بالإيصال.'],
+['size','مقاس','I need a larger size.','أحتاج مقاسا أكبر.'],
+['cash','نقدا','Can I pay in cash?','هل أستطيع الدفع نقدا؟'],
+['change','الباقي','Here is your change.','هذا هو الباقي.'],
+['sale','تخفيضات','The shoes are on sale today.','الأحذية في تخفيضات اليوم.'],
+['try on','يقيس','Can I try on this jacket?','هل أستطيع قياس هذه الجاكيت؟']
+]},
+{id:'u7',lv:0,t:'الصحة',w:[
+['doctor','طبيب','I need to see a doctor.','أحتاج لزيارة طبيب.'],
+['headache','صداع','I have a headache.','لدي صداع.'],
+['medicine','دواء','Take this medicine twice a day.','تناول هذا الدواء مرتين يوميا.'],
+['appointment','موعد','I have an appointment at noon.','لدي موعد ظهرا.'],
+['healthy','صحي','Fruit is healthy food.','الفاكهة طعام صحي.'],
+['rest','يرتاح','You should rest today.','يجب أن ترتاح اليوم.'],
+['pain','ألم','I have pain in my back.','عندي ألم في ظهري.'],
+['fever','حرارة','The child has a fever.','الطفل عنده حرارة.'],
+['pharmacy','صيدلية','The pharmacy is next to the bank.','الصيدلية جنب البنك.'],
+['exercise','تمرين','I do exercise three times a week.','أتمرن ثلاث مرات في الأسبوع.']
+]},
+{id:'u8',lv:0,t:'التعبير عن الرأي',w:[
+['agree','يوافق','I agree with you.','أنا أوافقك.'],
+['opinion','رأي','In my opinion, it is a good plan.','في رأيي، هذه خطة جيدة.'],
+['however','لكن / مع ذلك','It is late. However, I will come.','الوقت متأخر. ومع ذلك سآتي.'],
+['although','رغم أن','Although it rained, we went out.','رغم أنها أمطرت، خرجنا.'],
+['suggest','يقترح','I suggest a short break.','أقترح استراحة قصيرة.'],
+['depends','يعتمد','It depends on the weather.','الأمر يعتمد على الطقس.'],
+['believe','يعتقد','I believe this is the best choice.','أعتقد أن هذا أفضل اختيار.'],
+['perhaps','ربما','Perhaps we should wait.','ربما يجب أن ننتظر.'],
+['true','صحيح','Is that story true?','هل هذه القصة صحيحة؟'],
+['because','لأن','I like it because it is simple.','أحبه لأنه بسيط.']
+]},
+{id:'u9',lv:0,t:'الألوان',w:[
+['red','أحمر','The car is red.','السيارة حمراء.'],
+['blue','أزرق','The sky is blue.','السماء زرقاء.'],
+['green','أخضر','The grass is green.','العشب أخضر.'],
+['black','أسود','I have a black bag.','لدي حقيبة سوداء.'],
+['white','أبيض','She wears a white dress.','ترتدي فستانا أبيض.'],
+['yellow','أصفر','The sun is yellow.','الشمس صفراء.'],
+['orange','برتقالي','She has an orange bag.','عندها حقيبة برتقالية.'],
+['brown','بني','He wears brown shoes.','يلبس حذاء بنيا.'],
+['grey','رمادي','The sky is grey today.','السماء رمادية اليوم.'],
+['pink','وردي','The flowers are pink.','الزهور وردية.']
+]},
+{id:'u10',lv:0,t:'العائلة والأصدقاء',w:[
+['mother','أم','My mother is kind.','أمي طيبة.'],
+['father','أب','My father works hard.','أبي يعمل بجد.'],
+['brother','أخ','My brother plays football.','أخي يلعب كرة القدم.'],
+['sister','أخت','My sister likes music.','أختي تحب الموسيقى.'],
+['friend','صديق','He is my best friend.','هو أفضل أصدقائي.'],
+['family','عائلة','I love my family.','أحب عائلتي.'],
+['son','ابن','My son is five years old.','ابني عنده خمس سنوات.'],
+['daughter','ابنة','Her daughter studies medicine.','ابنتها تدرس الطب.'],
+['cousin','ابن عم','My cousin lives with us.','ابن عمي يعيش معنا.'],
+['neighbour','جار','Our neighbour is very kind.','جارنا طيب جدا.']
+]},
+{id:'u11',lv:1,t:'البيت',w:[
+['house','بيت','We live in a big house.','نعيش في بيت كبير.'],
+['kitchen','مطبخ','She is in the kitchen.','هي في المطبخ.'],
+['bedroom','غرفة نوم','My bedroom is small.','غرفة نومي صغيرة.'],
+['door','باب','Please close the door.','من فضلك أغلق الباب.'],
+['window','نافذة','Open the window, please.','افتح النافذة من فضلك.'],
+['table','طاولة','The book is on the table.','الكتاب على الطاولة.'],
+['chair','كرسي','Please sit on this chair.','من فضلك اقعد على هذا الكرسي.'],
+['sofa','كنبة','The cat sleeps on the sofa.','القطة تنام على الكنبة.'],
+['key','مفتاح','I cannot find my key.','لا أجد مفتاحي.'],
+['garden','حديقة','The children play in the garden.','الأطفال يلعبون في الحديقة.']
+]},
+{id:'u12',lv:1,t:'الأيام والوقت',w:[
+['today','اليوم','Today is Monday.','اليوم هو الاثنين.'],
+['tomorrow','غدا','I will call you tomorrow.','سأتصل بك غدا.'],
+['yesterday','أمس','I was busy yesterday.','كنت مشغولا أمس.'],
+['morning','صباح','I run in the morning.','أركض في الصباح.'],
+['night','ليل','We sleep at night.','ننام في الليل.'],
+['week','أسبوع','I study every week.','أدرس كل أسبوع.'],
+['hour','ساعة','The meeting takes one hour.','الاجتماع يستغرق ساعة.'],
+['minute','دقيقة','Wait a minute, please.','انتظر دقيقة من فضلك.'],
+['month','شهر','I visit my family every month.','أزور عائلتي كل شهر.'],
+['year','سنة','This year is very busy.','هذه السنة مشغولة جدا.']
+]},
+{id:'u13',lv:1,t:'أفعال أساسية',w:[
+['eat','يأكل','I eat lunch at noon.','أتناول الغداء ظهرا.'],
+['drink','يشرب','Do you drink tea?','هل تشرب الشاي؟'],
+['sleep','ينام','I sleep eight hours.','أنام ثماني ساعات.'],
+['read','يقرأ','I read a book every night.','أقرأ كتابا كل ليلة.'],
+['write','يكتب','Please write your name.','من فضلك اكتب اسمك.'],
+['walk','يمشي','I walk to school.','أمشي إلى المدرسة.'],
+['listen','يسمع','I listen to music at night.','أسمع الموسيقى في الليل.'],
+['speak','يتحدث','I speak a little English.','أتحدث الإنجليزية قليلا.'],
+['buy','يشتري','I want to buy a new phone.','أريد شراء هاتف جديد.'],
+['open','يفتح','Open your book, please.','افتح كتابك من فضلك.']
+]},
+{id:'u14',lv:1,t:'في المدينة',w:[
+['street','شارع','The street is busy.','الشارع مزدحم.'],
+['bank','بنك','The bank opens at nine.','يفتح البنك في التاسعة.'],
+['hospital','مستشفى','The hospital is near here.','المستشفى قريب من هنا.'],
+['market','سوق','I buy fruit at the market.','أشتري الفاكهة من السوق.'],
+['station','محطة','The station is close.','المحطة قريبة.'],
+['corner','ناصية','Turn left at the corner.','انعطف يسارا عند الناصية.'],
+['park','حديقة عامة','We walk in the park after work.','نمشي في الحديقة بعد العمل.'],
+['bridge','كوبري','The bridge is very long.','الكوبري طويل جدا.'],
+['police','شرطة','Call the police now.','اتصل بالشرطة الآن.'],
+['address','عنوان','What is your home address?','ما عنوان منزلك؟']
+]},
+{id:'u15',lv:1,t:'في المطعم',w:[
+['menu','قائمة الطعام','Can I see the menu?','هل أستطيع رؤية القائمة؟'],
+['waiter','نادل','The waiter is friendly.','النادل ودود.'],
+['bill','الفاتورة','Can we have the bill, please?','هل نحصل على الفاتورة من فضلك؟'],
+['order','يطلب','I would like to order pizza.','أود أن أطلب بيتزا.'],
+['delicious','لذيذ','The soup is delicious.','الشوربة لذيذة.'],
+['tip','بقشيش','We left a tip.','تركنا بقشيشا.'],
+['table for two','طاولة لشخصين','A table for two, please.','طاولة لشخصين، من فضلك.'],
+['spicy','حار','This food is too spicy.','هذا الأكل حار جدا.'],
+['dessert','حلوى','Do you want dessert?','هل تريد حلوى؟'],
+['fork','شوكة','I need a fork and a knife.','أحتاج شوكة وسكينا.']
+]},
+{id:'u16',lv:1,t:'الدراسة',w:[
+['lesson','درس','The lesson starts at nine.','يبدأ الدرس في التاسعة.'],
+['homework','واجب','I finish my homework at night.','أنهي واجبي ليلا.'],
+['exam','امتحان','I have an exam tomorrow.','لدي امتحان غدا.'],
+['teacher','معلم','My teacher is helpful.','معلمي متعاون.'],
+['question','سؤال','I have a question.','لدي سؤال.'],
+['answer','يجيب','Please answer the phone.','من فضلك أجب على الهاتف.'],
+['student','طالب','She is a good student.','هي طالبة جيدة.'],
+['book','كتاب','This book is very useful.','هذا الكتاب مفيد جدا.'],
+['class','حصة','The class starts at eight.','الحصة تبدأ في الثامنة.'],
+['study','يدرس','I study English every evening.','أدرس الإنجليزية كل مساء.']
+]},
+{id:'u17',lv:1,t:'المشاعر',w:[
+['nervous','متوتر','I feel nervous before exams.','أشعر بالتوتر قبل الامتحانات.'],
+['proud','فخور','I am proud of you.','أنا فخور بك.'],
+['disappointed','محبط','She was disappointed with the result.','أحبطتها النتيجة.'],
+['confident','واثق','He is confident about the interview.','هو واثق بشأن المقابلة.'],
+['worried','قلق','Do not be worried.','لا تكن قلقا.'],
+['grateful','ممتن','I am grateful for your help.','أنا ممتن لمساعدتك.'],
+['happy','سعيد','I am happy to see you.','أنا سعيد لرؤيتك.'],
+['angry','غاضب','He is angry with his brother.','هو غاضب من أخيه.'],
+['sad','حزين','She feels sad today.','هي حزينة اليوم.'],
+['excited','متحمس','The kids are excited about the trip.','الأطفال متحمسون للرحلة.']
+]},
+{id:'u18',lv:1,t:'البيئة والتقنية',w:[
+['environment','بيئة','We must protect the environment.','يجب أن نحمي البيئة.'],
+['technology','تكنولوجيا','Technology changes our lives.','التكنولوجيا تغير حياتنا.'],
+['recycle','يعيد التدوير','We recycle plastic bottles.','نعيد تدوير الزجاجات البلاستيكية.'],
+['pollution','تلوث','Pollution is a big problem.','التلوث مشكلة كبيرة.'],
+['energy','طاقة','Solar energy is clean.','الطاقة الشمسية نظيفة.'],
+['develop','يطوّر','They develop new apps.','هم يطورون تطبيقات جديدة.'],
+['device','جهاز','This device needs a new battery.','هذا الجهاز يحتاج بطارية جديدة.'],
+['data','بيانات','My phone uses a lot of data.','هاتفي يستهلك بيانات كثيرة.'],
+['online','عبر الإنترنت','I pay my bills online.','أدفع فواتيري عبر الإنترنت.'],
+['waste','نفايات','We should reduce food waste.','يجب أن نقلل نفايات الطعام.']
+]},
+{id:'u19',lv:1,t:'مهارات الوظيفة',w:[
+['negotiate','يفاوض','We negotiate the contract.','نفاوض على العقد.'],
+['manager','مدير','My manager is supportive.','مديري داعم.'],
+['salary','راتب','The salary is good.','الراتب جيد.'],
+['interview','مقابلة عمل','I have a job interview.','لدي مقابلة عمل.'],
+['colleague','زميل','My colleague helped me.','ساعدني زميلي.'],
+['responsible','مسؤول','She is responsible for sales.','هي مسؤولة عن المبيعات.'],
+['apply','يتقدم بطلب','I want to apply for this job.','أريد التقدم لهذه الوظيفة.'],
+['contract','عقد','Please sign the contract.','من فضلك وقّع العقد.'],
+['resume','سيرة ذاتية','Send your resume by email.','أرسل سيرتك الذاتية بالبريد.'],
+['training','تدريب','The training starts next week.','التدريب يبدأ الأسبوع القادم.']
+]},
+{id:'u20',lv:1,t:'أجزاء الجسم',w:[
+['head','رأس','My head feels heavy.','رأسي ثقيل.'],
+['hand','يد','Raise your hand.','ارفع يدك.'],
+['eyes','عيون','Close your eyes.','أغلق عينيك.'],
+['leg','ساق','My leg is sore.','ساقي تؤلمني.'],
+['back','ظهر','My back hurts.','ظهري يؤلمني.'],
+['heart','قلب','Exercise is good for your heart.','الرياضة مفيدة لقلبك.'],
+['arm','ذراع','My arm hurts a little.','ذراعي تؤلمني قليلا.'],
+['stomach','معدة','My stomach hurts after eating.','معدتي تؤلمني بعد الأكل.'],
+['tooth','سن','My tooth hurts a lot.','سني تؤلمني كثيرا.'],
+['finger','إصبع','I cut my finger.','جرحت إصبعي.']
+]},
+{id:'u21',lv:2,t:'الملابس',w:[
+['shirt','قميص','He wears a blue shirt.','يرتدي قميصا أزرق.'],
+['shoes','حذاء','I need new shoes.','أحتاج حذاء جديدا.'],
+['jacket','جاكيت','Take your jacket.','خذ جاكيتك.'],
+['hat','قبعة','She wears a hat in summer.','ترتدي قبعة في الصيف.'],
+['trousers','بنطلون','These trousers are tight.','هذا البنطلون ضيق.'],
+['socks','شرابات','My socks are wet.','شرابي مبلل.'],
+['dress','فستان','She bought a new dress.','اشترت فستانا جديدا.'],
+['coat','معطف','Wear your coat, it is cold.','البس معطفك، الجو بارد.'],
+['wear','يلبس','I wear a uniform at work.','ألبس زي رسمي في الشغل.'],
+['fit','يناسب','Does this size fit you?','هل هذا المقاس يناسبك؟']
+]},
+{id:'u22',lv:2,t:'الطقس',w:[
+['sunny','مشمس','It is sunny today.','الجو مشمس اليوم.'],
+['rainy','ممطر','It is a rainy day.','إنه يوم ممطر.'],
+['cold','بارد','The water is cold.','الماء بارد.'],
+['hot','ساخن','The tea is hot.','الشاي ساخن.'],
+['windy','عاصف','It is windy outside.','الجو عاصف في الخارج.'],
+['snow','ثلج','We play in the snow.','نلعب في الثلج.'],
+['cloudy','غائم','It is cloudy this morning.','الجو غائم هذا الصباح.'],
+['umbrella','مظلة','Take an umbrella with you.','خذ مظلة معك.'],
+['temperature','درجة الحرارة','The temperature is thirty today.','درجة الحرارة ثلاثين اليوم.'],
+['season','فصل','Every season has beautiful days.','كل فصل فيه أيام جميلة.']
+]},
+{id:'u23',lv:2,t:'الوظائف',w:[
+['nurse','ممرضة','The nurse is kind.','الممرضة لطيفة.'],
+['engineer','مهندس','My uncle is an engineer.','عمي مهندس.'],
+['driver','سائق','The driver is late.','السائق متأخر.'],
+['lawyer','محامي','A lawyer helped us.','ساعدنا محامٍ.'],
+['farmer','مزارع','The farmer grows wheat.','المزارع يزرع القمح.'],
+['chef','طاهٍ','The chef cooks well.','الطاهي يطبخ جيدا.'],
+['accountant','محاسب','My sister works as an accountant.','أختي تعمل محاسبة.'],
+['pilot','طيار','The pilot flies to many cities.','الطيار يسافر إلى مدن كثيرة.'],
+['journalist','صحفي','The journalist asked good questions.','الصحفي سأل أسئلة جيدة.'],
+['mechanic','ميكانيكي','The mechanic fixed my car.','أصلح الميكانيكي سيارتي.']
+]},
+{id:'u24',lv:2,t:'الحيوانات',w:[
+['horse','حصان','The horse runs fast.','الحصان يجري بسرعة.'],
+['cat','قطة','My cat sleeps a lot.','قطتي تنام كثيرا.'],
+['bird','طائر','A bird sits on the tree.','يقف طائر على الشجرة.'],
+['fish','سمك','We eat fish on Friday.','نأكل السمك يوم الجمعة.'],
+['cow','بقرة','The cow gives milk.','البقرة تعطي الحليب.'],
+['pet','حيوان أليف','Do you have a pet?','هل لديك حيوان أليف؟'],
+['dog','كلب','The dog runs in the garden.','الكلب يجري في الحديقة.'],
+['sheep','خروف','The farmer has ten sheep.','المزارع عنده عشرة خرفان.'],
+['insect','حشرة','This insect is very small.','هذه الحشرة صغيرة جدا.'],
+['zoo','حديقة حيوانات','We take the children to the zoo.','نأخذ الأطفال إلى حديقة الحيوان.']
+]},
+{id:'u25',lv:2,t:'الرياضة والهوايات',w:[
+['swimming','سباحة','Swimming is good exercise.','السباحة تمرين جيد.'],
+['hobby','هواية','My hobby is painting.','هوايتي الرسم.'],
+['gym','نادي رياضي','I go to the gym.','أذهب إلى النادي الرياضي.'],
+['match','مباراة','The match starts at eight.','تبدأ المباراة في الثامنة.'],
+['practice','يتدرب','You must practice daily.','يجب أن تتدرب يوميا.'],
+['team','فريق','Our team won the game.','فريقنا فاز بالمباراة.'],
+['football','كرة القدم','My brother plays football well.','أخي يلعب كرة القدم جيدا.'],
+['coach','مدرب','The coach is very strict.','المدرب صارم جدا.'],
+['race','سباق','He won the race yesterday.','فاز بالسباق أمس.'],
+['winner','فائز','The winner gets a small prize.','الفائز يحصل على جائزة صغيرة.']
+]},
+{id:'u26',lv:2,t:'المواصلات',w:[
+['bus','أتوبيس','I take the bus to work.','أركب الأتوبيس إلى العمل.'],
+['train','قطار','The train leaves at nine.','القطار يتحرك في التاسعة.'],
+['taxi','تاكسي','We took a taxi home.','أخذنا تاكسي إلى البيت.'],
+['metro','مترو','The metro is very fast.','المترو سريع جدا.'],
+['drive','يسوق','I drive to work every day.','أسوق إلى العمل كل يوم.'],
+['ride','مشوار','The ride takes twenty minutes.','المشوار يستغرق عشرين دقيقة.'],
+['fare','أجرة','The fare is ten pounds.','الأجرة عشرة جنيهات.'],
+['passenger','راكب','Every passenger needs a seat.','كل راكب يحتاج مقعدا.'],
+['platform','رصيف المحطة','Wait on platform two.','انتظر على رصيف المحطة رقم اثنين.'],
+['arrive','يصل','We arrive at the hotel at six.','نصل إلى الفندق في السادسة.']
+]},
+{id:'u27',lv:2,t:'الموبايل والإنترنت',w:[
+['call','يتصل','I will call you tonight.','سأتصل بك الليلة.'],
+['message','رسالة','I sent you a message.','أرسلت لك رسالة.'],
+['battery','بطارية','My phone battery is low.','بطارية هاتفي ضعيفة.'],
+['charger','شاحن','I forgot my charger at home.','نسيت الشاحن في البيت.'],
+['wifi','واي فاي','The wifi is very slow here.','الواي فاي بطيء جدا هنا.'],
+['password','كلمة السر','I forgot my password.','نسيت كلمة السر.'],
+['download','يحمّل','I download the file now.','أحمّل الملف الآن.'],
+['app','تطبيق','This app is very useful.','هذا التطبيق مفيد جدا.'],
+['screen','شاشة','The screen is too bright.','الشاشة ساطعة جدا.'],
+['signal','شبكة','There is no signal here.','لا توجد شبكة هنا.']
+]},
+{id:'u28',lv:2,t:'أفعال مركبة',w:[
+['look for','يبحث عن','Please look for my keys.','من فضلك دوّر على مفاتيحي.'],
+['give up','يستسلم','Do not give up now.','لا تستسلم الآن.'],
+['turn on','يشغّل','Please turn on the light.','من فضلك شغّل النور.'],
+['turn off','يطفي','Turn off the television, please.','أطفئ التلفاز من فضلك.'],
+['find out','يكتشف','I want to find out the truth.','أريد أن أعرف الحقيقة.'],
+['put on','يلبس','Put on your coat.','البس معطفك.'],
+['take off','يخلع','Take off your shoes, please.','اخلع حذاءك من فضلك.'],
+['come back','يرجع','Please come back soon.','من فضلك ارجع قريبا.'],
+['run out of','ينفد منه','We often run out of time.','كثيرا ما ينفد وقتنا.'],
+['look after','يعتني بـ','She will look after the baby.','هي ستهتم بالطفل.']
+]},
+{id:'u29',lv:2,t:'تعبيرات شائعة',w:[
+['make sense','له معنى','This sentence does not make sense.','هذه الجملة ليس لها معنى.'],
+['on time','في الميعاد','The train arrived on time.','القطار وصل في الميعاد.'],
+['at least','على الأقل','Wait at least ten minutes.','انتظر عشر دقائق على الأقل.'],
+['by the way','بالمناسبة','By the way, I called your brother.','بالمناسبة، كلمت أخاك.'],
+['take care','خلي بالك','Take care of yourself.','خلي بالك من نفسك.'],
+['no problem','ولا يهمك','No problem, I can help.','ولا يهمك، أقدر أساعد.'],
+['in fact','في الحقيقة','In fact, I agree with you.','في الحقيقة، أنا أوافقك.'],
+['of course','طبعا','Of course you can come.','طبعا تقدر تيجي.'],
+['good luck','حظ سعيد','Good luck with your exam.','حظ سعيد في امتحانك.'],
+['never mind','ولا يهمك','Never mind, it is not important.','ولا يهمك، هذا ليس مهما.']
+]},
+{id:'u30',lv:2,t:'وصف الناس',w:[
+['kind','طيب','My teacher is very kind.','معلمي طيب جدا.'],
+['funny','مضحك','My friend is very funny.','صاحبي مضحك جدا.'],
+['serious','جاد','He is serious about his work.','هو جاد في عمله.'],
+['polite','مؤدب','The waiter was very polite.','النادل كان مؤدبا جدا.'],
+['shy','خجول','She is shy with new people.','هي خجولة مع الناس الجديدة.'],
+['lazy','كسول','Do not be lazy today.','لا تكن كسولا اليوم.'],
+['hardworking','مجتهد','My father is a hardworking man.','أبي رجل مجتهد.'],
+['generous','كريم','He is generous with his friends.','هو كريم مع أصدقائه.'],
+['quiet','هادئ','The children are quiet now.','الأطفال هادئون الآن.'],
+['honest','صريح','Please be honest with me.','من فضلك كن صريحا معي.']
+]}
+];
+
+const CONFIG={AI_URL:''}; /* ضع هنا رابط الخادم (https) بعد نشر server.js */
+const PLACE=[
+['She ___ a student.',['is','are','am'],0],
+['I ___ coffee every morning.',['drink','drinks','drinking'],0],
+['He ___ to work yesterday.',['went','go','goes'],0],
+['We have lived here ___ 2015.',['since','for','from'],0],
+['If it rains, I ___ at home.',['will stay','would stay','stayed'],0],
+['She suggested ___ early.',['leaving','to leave','leave'],0],
+['There ___ some milk in the fridge.',['is','are','be'],0],
+['I am looking forward ___ you.',['to seeing','to see','seeing'],0],
+['He is taller ___ his brother.',['than','then','that'],0],
+['I ___ my homework already.',['have finished','finished','finish'],0],
+['This is the man ___ helped me.',['who','which','whose'],0],
+['She has been working here ___ three years.',['for','since','from'],0],
+['If I ___ you, I would apologize.',['were','am','will be'],0],
+['They ___ arrive tomorrow.',['might','might to','are might'],0],
+['He asked me where I ___.',['lived','do live','did I live'],0],
+['The report ___ by the team last week.',['was written','wrote','is written'],0],
+['I would rather ___ at home tonight.',['stay','to stay','staying'],0],
+['___ hard, he failed the exam.',['Although he studied','Despite he studied','However he studied'],0]];
+const LV=['مبتدئ (A1)','متوسط أول (A2)','متوسط (B1)'];
+const ALL=UNITS.flatMap(u=>u.w.map(([en,ar,ex,exAr])=>({en,ar,ex,exAr,u:u.id})));
+const INT=[0,1,2,4,7,14];
+const TTS=typeof window!=='undefined'&&'speechSynthesis' in window;
+let VOICE=null,speechWarned=false;
+function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];VOICE=vs.find(v=>/^en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;return VOICE;}catch(e){return null;}}
+if(TTS){try{pickVoice();speechSynthesis.onvoiceschanged=()=>pickVoice();}catch(e){}}
+
+/* ---------- أدوات ---------- */
+const $=s=>document.querySelector(s);
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(k==='class')e.className=v;
+    else if(k==='html')e.innerHTML=v;
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k,v);
+  }
+  kids.flat(Infinity).forEach(c=>{if(c==null||c===false)return;e.append(c.nodeType?c:document.createTextNode(String(c)));});
+  return e;
+}
+const shuffle=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;};
+const norm=s=>String(s).toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const day=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+let AUD={},AUDIO_EL=null,TTS_WARNED=false,LASTERR='';
+function playUrl(url){
+  try{
+    if(AUDIO_EL){try{AUDIO_EL.pause();}catch(e){}}
+    AUDIO_EL=new Audio(url);
+    AUDIO_EL.play().catch(function(){});
+  }catch(e){}
+}
+function b64ToBytes(b){
+  const bin=atob(b),n=bin.length,out=new Uint8Array(n);
+  for(let i=0;i<n;i++)out[i]=bin.charCodeAt(i);
+  return out;
+}
+function pcmToWav(bytes,rate){
+  const len=bytes.length,buf=new ArrayBuffer(44+len),v=new DataView(buf);
+  const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+len,true);w(8,'WAVE');w(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  w(36,'data');v.setUint32(40,len,true);
+  new Uint8Array(buf).set(bytes,44);
+  return new Blob([buf],{type:'audio/wav'});
+}
+async function gemTTS(text){
+  if(!GKEY)return '';
+  const list=await modelList();
+  const tts=list.filter(n=>/tts/i.test(n));
+  const cands=tts.concat(list.filter(n=>!/tts/i.test(n))).slice(0,3);
+  for(let i=0;i<cands.length;i++){
+    const m=cands[i];
+    try{
+      const body={contents:[{role:'user',parts:[{text:'Read this English sentence aloud clearly and naturally: '+text}]}],
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}};
+      const r=await fetchT(GM+m+':generateContent?key='+encodeURIComponent(GKEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},25000);
+      const j=await r.json();
+      const p=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+      if(!p){LASTERR='tts '+m+': '+((j&&j.error&&j.error.message)||'no candidates');continue;}
+      for(let k=0;k<p.length;k++){
+        const d=p[k].inlineData||p[k].inline_data;
+        if(d&&d.data){
+          const mt=String(d.mimeType||d.mime_type||'');
+          const rm=/rate=(\d+)/.exec(mt);
+          const rate=rm?parseInt(rm[1],10):24000;
+          return URL.createObjectURL(pcmToWav(b64ToBytes(d.data),rate));
+        }
+      }
+    }catch(e){LASTERR='tts '+m+': '+(e.message||'');}
+  }
+  return '';
+}
+function trySay(text){
+  return new Promise(function(resolve){
+    if(!TTS){resolve(false);return;}
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(String(text));
+      u.lang='en-US';u.rate=.85;u.volume=1;
+      const v=pickVoice();
+      if(v){u.voice=v;u.lang=v.lang;}
+      let done=false;
+      u.onstart=function(){if(!done){done=true;resolve(true);}};
+      u.onerror=function(){if(!done){done=true;resolve(false);}};
+      speechSynthesis.speak(u);
+      setTimeout(function(){
+        if(done)return;
+        done=true;
+        resolve(!!(speechSynthesis.speaking||speechSynthesis.pending));
+      },1000);
+    }catch(e){resolve(false);}
+  });
+}
+function onlineTTS(text){
+  try{
+    return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q='+encodeURIComponent(String(text).slice(0,190));
+  }catch(e){return '';}
+}
+function tryAudio(url){
+  return new Promise(function(res){
+    try{
+      const a=new Audio(url);
+      let done=false;
+      const fin=function(v){if(!done){done=true;res(v);}};
+      a.onerror=function(){fin(false);};
+      const p=a.play();
+      if(p&&p.then)p.then(function(){fin(true);}).catch(function(){fin(false);});
+      else fin(true);
+      setTimeout(function(){fin(true);},3000);
+    }catch(e){res(false);}
+  });
+}
+async function speak(text){
+  text=String(text||'').trim();
+  if(!text)return false;
+  const ok=await trySay(text);
+  if(ok)return true;
+  if(AUD[text]){playUrl(AUD[text]);return true;}
+  const ou=onlineTTS(text);
+  if(ou){const good=await tryAudio(ou);if(good){AUD[text]=ou;return true;}}
+  const url=await gemTTS(text);
+  if(url){AUD[text]=url;playUrl(url);return true;}
+  if(!TTS_WARNED){
+    TTS_WARNED=true;
+    if(!GKEY)alert('جهازك مفيهوش صوت إنجليزي، والتطبيق محتاج مفتاح عشان يقرا بنفسه.\n\nحط المفتاح من الإعدادات، أو نزّل صوت إنجليزي من: الإعدادات ← النظام ← تحويل النص لكلام ← Google ← نزّل الإنجليزية.');
+  }
+  return false;
+}
+function say(t){speak(t);return true;}
+function sayOrWarn(t){say(t);setTimeout(()=>{try{if(!speechSynthesis.speaking&&!speechWarned){speechWarned=true;alert('مفيش صوت إنجليزي متاح على الجهاز.\nنزّل صوت إنجليزي من إعدادات النظام (لغة وإدخال ← إخراج تحويل النص لكلام)، أو افتح التطبيق من Chrome.');}}catch(e){}},700);}
+
+/* ---------- الحفظ ---------- */
+const KEY='yawm_v1';
+const def=()=>({level:null,xp:0,streak:0,last:0,todayXp:0,todayDay:0,words:{},done:{}});
+function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(def(),JSON.parse(r));}catch(e){}return def();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+let S=load();
+function record(w,ok){
+  const o=S.words[w.en]||{box:0,due:0};
+  o.box=ok?Math.min(o.box+1,5):1;
+  o.due=day()+INT[o.box];
+  S.words[w.en]=o;
+}
+function todayXp(){const d=day();if(S.todayDay!==d){S.todayDay=d;S.todayXp=0;}return S.todayXp;}
+function addXp(n){todayXp();S.xp+=n;S.todayXp+=n;}
+function touchDay(){const d=day();if(S.last===d)return;S.streak=S.last===d-1?S.streak+1:1;S.last=d;}
+const shownStreak=()=>S.last>=day()-1?S.streak:0;
+const dueWords=()=>ALL.filter(w=>S.words[w.en]&&S.words[w.en].due<=day());
+
+/* ---------- العرض ---------- */
+const app=$('#app'),nav=$('#nav');
+function mount(node,showNav=true){app.replaceChildren(node);nav.style.display=showNav?'flex':'none';window.scrollTo(0,0);}
+let tab='home';
+function go(t){
+  tab=t;
+  ({home,review:reviewTab,progress,chat})[t]();
+  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+}
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t);});
+const SVG={"home": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 11l8-7 8 7v9H4z\"/></svg>", "book": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13\"/></svg>", "chat": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5h16v11H9l-5 4z\"/></svg>", "chart": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 20V10M12 20V4M19 20v-7\"/></svg>", "flame": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3c3 4 5 6 5 9a5 5 0 1 1-10 0c0-2 1-3.5 2-5 1 2 2 2 3 2 0-2-1-4 0-6z\"/></svg>", "bolt": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 3L5 14h6l-1 7 8-11h-6z\"/></svg>", "repeat": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9a5 5 0 0 1 5-5h7l-2-2M20 15a5 5 0 0 1-5 5H8l2 2\"/></svg>", "check": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13l4 4L19 7\"/></svg>", "checkBig": "<svg width=\"52\" height=\"52\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13l4 4L19 7\"/></svg>", "lock": "<svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3\"/></svg>", "mic": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3\"/></svg>", "send": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 4L3 11l7 3 3 7z\"/></svg>", "gear": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"1.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.8\"/><circle cx=\"19\" cy=\"12\" r=\"1.8\"/></svg>", "back": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg>"};
+const ico=n=>h('span',{class:'ic',html:SVG[n]});
+
+function topbar(){
+  return h('div',{class:'hd'},
+    h('div',{class:'l'},'يوم'),
+    h('div',{class:'chips'},
+      h('span',{class:'chip'},ico('flame'),String(shownStreak())),
+      h('span',{class:'chip xp'},ico('bolt'),S.xp+' XP'),
+      h('button',{class:'chip',onclick:()=>settings()},ico('gear'))));
+}
+
+function resultScreen(title,lines,btnText,onBtn){
+  mount(h('div',{class:'res'},
+    h('div',{class:'ring',html:SVG.checkBig}),
+    h('div',{class:'big'},title),
+    ...lines.map(l=>h('p',{class:'mute'},l)),
+    h('button',{class:'btn',onclick:onBtn},btnText)),false);
+}
+
+/* ---------- الصفحة الرئيسية ---------- */
+const MASCOT='<svg viewBox="0 0 110 110" width="104" height="104"><circle cx="55" cy="55" r="52" fill="rgba(255,255,255,.07)"/><path d="M26 60c0-19 13-33 29-33s29 14 29 33-13 29-29 29S26 79 26 60z" fill="#EDE9FF"/><path d="M55 24c0-7 5-11 11-11-1 7-5 11-11 11z" fill="#8B7CFF"/><circle cx="45" cy="57" r="7" fill="#fff"/><circle cx="45.5" cy="57.5" r="3.8" fill="#12132B"/><circle cx="65" cy="57" r="7" fill="#fff"/><circle cx="65.5" cy="57.5" r="3.8" fill="#12132B"/><path d="M48 71c4 4 10 4 14 0" stroke="#12132B" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="35" cy="67" r="4.5" fill="#FFB3C7" opacity=".9"/><circle cx="75" cy="67" r="4.5" fill="#FFB3C7" opacity=".9"/></svg>';
+function welcome(){
+  return h('div',{class:'welcome'},
+    h('div',{class:'hd'},h('div',{class:'l'},'يوم')),
+    h('div',{class:'whero'},
+      h('div',{class:'wm',html:MASCOT}),
+      h('h1',{},'تعلّم الإنجليزي'),
+      h('p',{},'دروس قصيرة كل يوم، وقواعد مشروحة بالعربي والإنجليزي، ومراجعة ذكية تثبّت الكلمات.')),
+    h('div',{class:'wfeat'},
+      h('div',{},ico('check'),'33 قاعدة مشروحة بالعربي والإنجليزي'),
+      h('div',{},ico('check'),'300 كلمة في 30 وحدة، بتمارين ومراجعة'),
+      h('div',{},ico('check'),'5 دقايق في اليوم تكفي')),
+    h('button',{class:'btn',onclick:placement},'اختبر مستواك (دقيقتان)'),
+    h('button',{class:'btn ghost',onclick:()=>{S.level=0;save();go('home');}},'أنا مبتدئ، ابدأ من الصفر'));
+}
+function home(){
+  if(S.level===null)return mount(welcome(),false);
+  const rec=UNITS.find(u=>!S.done[u.id]&&u.lv>=S.level)||UNITS.find(u=>!S.done[u.id]);
+  const due=dueWords().length;
+  const goal=60,xp=todayXp(),pct=Math.min(100,Math.round(xp/goal*100));
+  const doneUnits=UNITS.filter(u=>S.done[u.id]).length;
+  const parts=[topbar(),
+    h('div',{class:'goal'},
+      h('div',{class:'dial',style:'background:conic-gradient(#7C6BFF 0 '+pct+'%,rgba(255,255,255,.13) '+pct+'% 100%)'},h('i',{},pct+'%')),
+      h('div',{class:'gt'},h('b',{},'هدف النهارده'),
+        h('span',{},pct>=100?'خلصت هدفك النهارده. عاش!':('فاضل '+(goal-xp)+' XP وهدفك يتحقق.'))))];
+  if(rec)parts.push(h('div',{class:'sec'},h('b',{},'كمّل من حيث ما وقفت')));
+  if(rec)parts.push(h('div',{class:'cont'},
+      ico('book'),
+      h('div',{class:'ct'},h('b',{},rec.t),h('span',{dir:'ltr'},rec.w.length+' كلمات · '+rec.w[0][0])),
+      h('button',{class:'go',onclick:()=>learn(rec,0)},'كمّل')));
+  parts.push(h('button',{class:'cont',onclick:()=>readDrill()},
+      ico('book'),
+      h('div',{class:'ct'},h('b',{},'اقراها صح'),h('span',{},'اقرا جملة وأنا أصحح كلماتك')),
+      h('span',{class:'go'},'ابدأ')));
+  parts.push(h('button',{class:'cont',onclick:()=>startDrill()},
+      ico('mic'),
+      h('div',{class:'ct'},h('b',{},'تدريب النطق'),h('span',{},'اتكلم وأنا أصحّح نطقك')),
+      h('span',{class:'go'},'ابدأ')));
+  if(due)parts.push(h('button',{class:'cont',onclick:()=>go('review')},
+      ico('repeat'),
+      h('div',{class:'ct'},h('b',{},'مراجعة اليوم'),h('span',{},due+' كلمة مستنية تراجعها')),
+      h('span',{class:'go'},'راجع')));
+  parts.push(h('div',{class:'sec'},h('b',{},'الوحدات'),h('span',{},doneUnits+' من '+UNITS.length)));
+  parts.push(h('div',{class:'path'},UNITS.map((u,i)=>{
+    const done=!!S.done[u.id],locked=u.lv>S.level;
+    return h('button',{class:'node '+(done?'done':locked?'off':'on'),onclick:locked?null:()=>learn(u,0)},
+      h('span',{class:'dot',html:done?SVG.check:(locked?SVG.lock:String(i+1))}),
+      h('div',{},h('span',{class:'t'},u.t),h('span',{class:'s'},u.w.length+' كلمات · '+LV[u.lv])),
+      h('span',{class:'go'+(done?' ghost2':''),style:locked?'display:none':''},done?'راجع':'ابدأ'));
+  })));
+  parts.push(h('div',{class:'sec'},h('b',{},'القواعد'),h('span',{},GLESSONS.filter(g=>S.done[g.id]).length+' من '+GLESSONS.length)));
+  parts.push(...GLESSONS.filter(g=>g.lv<=S.level).map(g=>h('button',{class:'row',onclick:()=>grammar(g)},
+    h('div',{},h('b',{},g.tAr),g.t===g.tAr?null:h('span',{dir:'ltr'},g.t)),
+    h('span',{class:'tag'+(S.done[g.id]?' done':'')},S.done[g.id]?'تمت':'ابدأ'))));
+  mount(h('div',{},...parts));
+}
+
+/* ---------- الدرس: عرض الكلمات ثم الأسئلة ---------- */
+function learn(u,i){
+  const w={en:u.w[i][0],ar:u.w[i][1],ex:u.w[i][2],exAr:u.w[i][3]};
+  const last=i===u.w.length-1;
+  mount(h('div',{class:'quiz'},
+    h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('home')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/u.w.length*100)+'%'}))),
+    h('p',{class:'qt'},'كلمة جديدة '+(i+1)+' من '+u.w.length),
+    h('div',{class:'card center gap'},
+      h('div',{class:'big',dir:'ltr'},w.en),
+      TTS?h('button',{class:'speak',onclick:()=>sayOrWarn(w.en)},'استمع'):null,
+      h('div',{class:'big',style:'font-size:26px'},w.ar),
+      h('p',{dir:'ltr'},w.ex),h('p',{class:'mute'},w.exAr)),
+    h('button',{class:'btn',onclick:()=>last?startLesson(u):learn(u,i+1)},last?'ابدأ التمارين':'التالي')),false);
+}
+function makeItems(words,per,types){
+  const items=[];
+  words.forEach(w=>{
+    const ok=types.filter(t=>(t!=='listen'||TTS)&&(t!=='fill'||new RegExp(esc(w.en),'i').test(w.ex)));
+    shuffle(ok).slice(0,per).forEach(t=>items.push({t,w}));
+  });
+  return shuffle(items);
+}
+function startLesson(u){
+  const words=ALL.filter(w=>w.u===u.id);
+  runQuiz(makeItems(words,3,['mc','listen','type','fill']),{
     result:record,
     done:(right,total)=>{
       const gain=10+right*3;const pass=right/Math.max(1,total)>=0.7;addXp(gain);if(pass)S.done[u.id]=true;touchDay();save();
@@ -1439,42 +2240,80 @@ function encodeWav(audio){
   for(let i=0;i<len;i++){const s=Math.max(-1,Math.min(1,out[i]));v.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;}
   return buf;
 }
-let recCtl=null;
+let recCtl=null,LASTPEAK=0;
 async function startRec(){
   if(recCtl)throw new Error('busy');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no-mic');
-  if(typeof MediaRecorder==='undefined')throw new Error('no-rec');
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const mr=new MediaRecorder(stream);const chunks=[];
-  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-  mr.start();
-  recCtl={mr:mr,stream:stream,chunks:chunks};
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)throw new Error('no-audio');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const ctx=new AC();
+  try{if(ctx.state==='suspended')await ctx.resume();}catch(e){}
+  const src=ctx.createMediaStreamSource(stream);
+  const proc=ctx.createScriptProcessor(4096,1,1);
+  const bufs=[];let peak=0;
+  proc.onaudioprocess=function(ev){
+    const d=ev.inputBuffer.getChannelData(0);
+    const copy=new Float32Array(d.length);copy.set(d);bufs.push(copy);
+    for(let i=0;i<d.length;i+=8){const a=Math.abs(d[i]);if(a>peak)peak=a;}
+  };
+  const mute=ctx.createGain();mute.gain.value=0;
+  src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+  recCtl={ctx:ctx,stream:stream,src:src,proc:proc,mute:mute,bufs:bufs,sr:ctx.sampleRate,peak:function(){return peak;}};
 }
 async function stopRec(){
   if(!recCtl)throw new Error('not-recording');
-  const mr=recCtl.mr,stream=recCtl.stream,chunks=recCtl.chunks;recCtl=null;
-  const stopped=new Promise(r=>{mr.onstop=r;});
-  mr.stop();await stopped;
-  try{stream.getTracks().forEach(t=>t.stop());}catch(e){}
-  const blob=new Blob(chunks,{type:(chunks[0]&&chunks[0].type)||'audio/webm'});
-  const ab=await blob.arrayBuffer();
-  const AC=window.AudioContext||window.webkitAudioContext;
-  const ctx=new AC();
-  const audio=await ctx.decodeAudioData(ab);
-  try{ctx.close();}catch(e){}
-  return encodeWav(audio);
+  const c=recCtl;recCtl=null;
+  try{c.proc.disconnect();c.src.disconnect();c.mute.disconnect();}catch(e){}
+  try{c.stream.getTracks().forEach(t=>t.stop());}catch(e){}
+  const bufs=c.bufs,sr=c.sr;LASTPEAK=c.peak();
+  let len=0;for(let i=0;i<bufs.length;i++)len+=bufs[i].length;
+  try{await c.ctx.close();}catch(e){}
+  if(!len)throw new Error('مفيش صوت');
+  const flat=new Float32Array(len);let o=0;
+  for(let i=0;i<bufs.length;i++){flat.set(bufs[i],o);o+=bufs[i].length;}
+  return pcmToWav(flat,sr);
+}
+function pcmToWav(samples,srIn){
+  const sr=16000,ratio=(srIn||48000)/sr;
+  const len=Math.max(1,Math.floor(samples.length/ratio));
+  const out=new Float32Array(len);
+  for(let i=0;i<len;i++){
+    const t=i*ratio,i0=Math.floor(t),i1=Math.min(i0+1,samples.length-1),f=t-i0;
+    out[i]=samples[i0]*(1-f)+samples[i1]*f;
+  }
+  const buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVE');w(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  w(36,'data');v.setUint32(40,len*2,true);
+  let o=44;
+  for(let i=0;i<len;i++){const x=Math.max(-1,Math.min(1,out[i]));v.setInt16(o,x<0?x*0x8000:x*0x7FFF,true);o+=2;}
+  return buf;
 }
 async function recordWav(ms){
   await startRec();
   await new Promise(r=>setTimeout(r,ms));
   return await stopRec();
 }
+const HALLUC=/^(thank you|thanks|thanks for watching|thank you for watching|please subscribe|bye|you)[.!,?\s]*$/i;
 async function transcribe(wav){
+  if(LASTPEAK<0.015)return '';
+  let out='';
   if(GQKEY){
-    try{return await groqSTT(wav);}catch(e){LASTERR='whisper: '+(e.message||'');}
+    try{out=await groqSTT(wav);}catch(e){LASTERR='whisper: '+(e.message||'');}
   }
-  const t=await gemParts([{text:'Transcribe the English speech in this audio exactly as it was spoken, plain English words only. If there is no speech, reply with an empty string.'},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],200);
-  return String(t||'').trim();
+  if(out){
+    const t=String(out).trim();
+    if(HALLUC.test(t)&&LASTPEAK<0.05)return '';
+    return t;
+  }
+  if(!GQKEY){
+    const t=await gemParts([{text:'Transcribe the English speech in this audio exactly as it was spoken, plain English words only. If there is no speech, reply with an empty string.'},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],200);
+    return String(t||'').trim();
+  }
+  return '';
 }
 async function gemParts(parts,maxTok){
   const body={contents:[{role:'user',parts:parts}],generationConfig:{temperature:0.35,maxOutputTokens:maxTok||400}};
@@ -1492,7 +2331,7 @@ function diagnose(){
       const wav=await recordWav(3000);
       micBtn.textContent='بفهم...';
       const t=await transcribe(wav);
-      micOut.textContent='التفريغ: '+(t||'(فاضي)');
+      micOut.textContent='مستوى الصوت: '+LASTPEAK.toFixed(3)+' — التفريغ: '+(t||'(فاضي)');
     }catch(e){
       micOut.textContent='فشل التسجيل/التفريغ: '+(e.message||e.name||'');
     }
