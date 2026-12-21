@@ -1395,9 +1395,37 @@ const AKEY='yawm_gem_key';
 const AMODEL='yawm_gem_model';
 let GKEY='';try{GKEY=localStorage.getItem(AKEY)||'';}catch(e){}
 let GMODEL='';try{GMODEL=localStorage.getItem(AMODEL)||'';}catch(e){}
+const AQKEY='yawm_groq_key';
+let GQKEY='';try{GQKEY=localStorage.getItem(AQKEY)||'';}catch(e){}
+const GQ='https://api.groq.com/openai/v1/';
 const GM='https://generativelanguage.googleapis.com/v1beta/models/';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 
+async function groqChat(system,messages,maxTok){
+  if(!GQKEY)throw new Error('no-groq-key');
+  const body={model:'llama-3.3-70b-versatile',temperature:0.8,max_tokens:maxTok||320,
+    messages:[{role:'system',content:system||'You are a helpful assistant.'}].concat(messages||[])};
+  const r=await fetchT(GQ+'chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+GQKEY},body:JSON.stringify(body)},30000);
+  let j=null;
+  try{j=await r.json();}catch(e){}
+  if(!r.ok)throw new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));
+  const c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+  if(!c)throw new Error('رد فاضي');
+  return String(c).trim();
+}
+async function groqSTT(wav){
+  if(!GQKEY)throw new Error('no-groq-key');
+  const fd=new FormData();
+  fd.append('file',new Blob([wav],{type:'audio/wav'}),'a.wav');
+  fd.append('model','whisper-large-v3-turbo');
+  fd.append('language','en');
+  fd.append('response_format','json');
+  const r=await fetchT(GQ+'audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+GQKEY},body:fd},40000);
+  let j=null;
+  try{j=await r.json();}catch(e){}
+  if(!r.ok)throw new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));
+  return String((j&&j.text)||'').trim();
+}
 function fetchT(url,opt,ms){
   const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
   const t=setTimeout(function(){if(ctl){try{ctl.abort();}catch(e){}}},ms||25000);
@@ -1466,6 +1494,13 @@ async function callGem(body){
   throw new Error(err||'فشل');
 }
 async function gem(prompt,sys,hist){
+  if(GQKEY){
+    try{
+      const msgs=(hist||[]).map(function(m){return {role:(m.role==='model'?'assistant':'user'),content:m.text};});
+      msgs.push({role:'user',content:prompt});
+      return await groqChat(sys,msgs,320);
+    }catch(e){LASTERR='groq: '+(e.message||'');}
+  }
   const body={contents:[],generationConfig:{temperature:0.85,maxOutputTokens:300}};
   if(sys)body.systemInstruction={parts:[{text:sys}]};
   (hist||[]).forEach(m=>body.contents.push({role:m.role==='model'?'model':'user',parts:[{text:m.text}]}));
@@ -1529,6 +1564,9 @@ async function recordWav(ms){
   return await stopRec();
 }
 async function transcribe(wav){
+  if(GQKEY){
+    try{return await groqSTT(wav);}catch(e){LASTERR='whisper: '+(e.message||'');}
+  }
   const t=await gemParts([{text:'Transcribe the English speech in this audio exactly as it was spoken, plain English words only. If there is no speech, reply with an empty string.'},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],200);
   return String(t||'').trim();
 }
@@ -1601,6 +1639,13 @@ function settings(){
       h('button',{class:'btn',onclick:test},'احفظ واختبر'),
       st),
     h('div',{class:'card gap'},
+      h('b',{},'مفتاح Groq (الأهم)'),
+      h('p',{class:'hint'},'مجاني من console.groq.com. بيديك آلاف الطلبات في اليوم بدل ٢٠. بيتحفظ على تليفونك بس.'),
+      (function(){const q=h('input',{type:'text',dir:'ltr',placeholder:'gsk_...',value:GQKEY});
+        const qs=h('p',{class:'hint'},GQKEY?'محفوظ ✓':'مش موجود');
+        const qb=h('button',{class:'btn',onclick:()=>{GQKEY=String(q.value||'').trim();try{localStorage.setItem(AQKEY,GQKEY);}catch(e){}qs.textContent=GQKEY?'محفوظ ✓':'مش موجود';}},'احفظ مفتاح Groq');
+        return h('div',{class:'gap'},q,qb,qs);})()),
+    h('div',{class:'card gap'},
       h('b',{},'الصوت'),
       h('p',{class:'hint'},'اضغط جرب الصوت. لو مسمعتش حاجة، التطبيق هيقرا بالذكاء بدل صوت الجهاز.'),
       (function(){const b=h('button',{class:'btn ghost',onclick:async()=>{b.textContent='بجرب...';const ok=await speak('Hello! This is how English will sound in the app.');b.textContent=ok?'الصوت شغال ✓':'مش شغال';}},'جرب الصوت');return b;})()),
@@ -1646,7 +1691,7 @@ function listen(onText,onErr){
 }
 
 function chat(){
-  if(!GKEY){
+  if(!GKEY&&!GQKEY){
     return mount(h('div',{class:'gap'},
       h('div',{class:'hd'},h('div',{class:'l'},'المحادثة')),
       h('div',{class:'card center gap'},
