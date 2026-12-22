@@ -11,11 +11,13 @@
 --bg:#FBFBFD;--card:#fff;--ink:#12132B;--mute:#8B8DA8;--line:#ECECF4;
 --pri:#6D5EFC;--pri-ink:#fff;--acc:#FFC94A;--nav:#12132B;
 --ok:#1A8F5A;--okbg:#E9F7EF;--bad:#C0392B;--badbg:#FDECEA;--soft:#F1F2F8;
+--fix-bg:#FFF6EC;--fix-line:#FFDCB8;--fix-accent:#9A3412;--fix-muted:#795143;
 --sh:0 2px 10px rgba(20,20,60,.05);--sh2:0 18px 40px -18px rgba(18,19,43,.55);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
 --bg:#0B0C16;--card:#15162A;--ink:#F1F2FA;--mute:#8E90AC;--line:#252745;
 --pri:#8B7CFF;--pri-ink:#0B0C16;--nav:#05060C;--ok:#4ADE80;--okbg:#12301F;
+--fix-bg:#35221A;--fix-line:#684233;--fix-accent:#FFC193;--fix-muted:#E4BBA7;
 --bad:#F87171;--badbg:#3A1A1A;--soft:#1B1C33;--sh:0 2px 10px rgba(0,0,0,.35);--sh2:0 18px 40px -18px rgba(0,0,0,.75)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -111,9 +113,10 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .msg.user{background:var(--pri);color:var(--pri-ink);justify-self:start}
 .msg.assistant{justify-self:end}
 .spk{background:none;border:0;font:inherit;font-size:14px;margin-inline-start:8px;opacity:.55;cursor:pointer;padding:0}
-.fixbox{justify-self:start;max-width:88%;background:#FFF6EC;border:1px solid #FFDCB8;border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.55}
-.fixbox b{color:#C2410C}
-.fixbox .hint{margin:4px 0 0;font-size:12px}
+.fixbox{justify-self:start;max-width:88%;background:var(--fix-bg);color:var(--ink);border:1px solid var(--fix-line);border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.55}
+.fixbox b{color:var(--fix-accent)}
+.chat-note{grid-column:1/-1;margin:2px 0 8px;color:var(--ink);background:var(--soft);padding:8px 12px;border-radius:10px;font-size:13px}
+.fixbox .hint{margin:4px 0 0;font-size:12px;color:var(--fix-muted)}
 .sent{font-size:23px;line-height:1.55;font-weight:700;text-align:center;letter-spacing:.2px}
 .lat{direction:ltr;unicode-bidi:isolate;background:#F1EEFF;border-radius:6px;padding:0 4px;color:#3B2FA8}
 .wbad{color:#DC2626;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
@@ -561,6 +564,7 @@ const PLACE=[
 const LV=['مبتدئ (A1)','متوسط أول (A2)','متوسط (B1)'];
 const ALL=UNITS.flatMap(u=>u.w.map(([en,ar,ex,exAr])=>({en,ar,ex,exAr,u:u.id})))
   .concat(UNITS.flatMap(u=>(UEXTRA[u.id]||[]).map(([en,ar])=>({en,ar,ex:'',exAr:'',u:u.id,extra:1}))));
+const CORE_WORDS=new Set(ALL.filter(w=>!w.extra).map(w=>w.en));
 const INT=[0,1,2,4,7,14];
 const TTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 let VOICE=null,speechWarned=false;
@@ -790,6 +794,8 @@ function addXp(n){todayXp();S.xp+=n;S.todayXp+=n;}
 function touchDay(){const d=day();if(S.last===d)return;S.streak=S.last===d-1?S.streak+1:1;S.last=d;}
 const shownStreak=()=>S.last>=day()-1?S.streak:0;
 const dueWords=()=>ALL.filter(w=>S.words[w.en]&&S.words[w.en].due<=day());
+/* Score the original question/prompt once, even when it is retried. */
+const sessionScore=()=>{const solved=new Set();return {accept:id=>solved.add(id),count:()=>solved.size};};
 
 /* ---------- العرض ---------- */
 const app=$('#app'),nav=$('#nav');
@@ -844,8 +850,8 @@ function welcome(){
 }
 function home(){
   if(S.level===null)return mount(welcome(),false);
-  const lastU=S.lastLesson?UNITS.find(x=>x.id===S.lastLesson):null;
-  const rec=(lastU&&!S.done[lastU.id])?lastU:(UNITS.find(u=>!S.done[u.id]&&u.lv>=S.level)||UNITS.find(u=>!S.done[u.id])||lastU);
+  const lastU=S.lastLesson?UNITS.find(x=>x.id===S.lastLesson&&x.lv<=S.level):null;
+  const rec=(lastU&&!S.done[lastU.id])?lastU:(UNITS.find(u=>!S.done[u.id]&&u.lv===S.level)||UNITS.find(u=>!S.done[u.id]&&u.lv<S.level)||lastU);
   const at=rec?Math.max(0,Math.min((S.pos&&S.pos[rec.id])||0,rec.w.length-1)):0;
   const due=dueWords().length;
   const goal=60,xp=todayXp(),pct=Math.min(100,Math.round(xp/goal*100));
@@ -858,7 +864,7 @@ function home(){
   if(rec)parts.push(h('div',{class:'cont'},
       ico('book'),
       h('div',{class:'ct'},h('b',{},rec.t),h('span',{dir:'ltr'},arN(rec.w.length,'كلمة','كلمات')+' · '+rec.w[at][0])),
-      h('button',{class:'go',onclick:()=>learn(rec,at)},'كمّل')));
+      h('button',{class:'go',onclick:()=>learn(rec,at,()=>go('home'))},'كمّل')));
   if(due)parts.push(h('button',{class:'cont',onclick:()=>go('review')},
       ico('repeat'),
       h('div',{class:'ct'},h('b',{},'مراجعة اليوم'),h('span',{},arN(due,'كلمة','كلمات')+' مستنية تراجعها')),
@@ -884,25 +890,23 @@ function lockedToast(){
 }
 function learnTab(){
   if(S.level===null)return mount(welcome(),false);
-  const availUnits=UNITS.filter(u=>u.lv<=S.level);
-  const doneUnits=availUnits.filter(u=>S.done[u.id]).length;
+  const doneUnits=UNITS.filter(u=>S.done[u.id]).length;
   const GGR=GLESSONS.filter(g=>g.track!=='vocab'), GVO=GLESSONS.filter(g=>g.track==='vocab');
-  const av=g=>g.lv<=S.level;
-  const doneG=GGR.filter(g=>av(g)&&S.done[g.id]).length, numG=GGR.filter(av).length;
-  const doneV=GVO.filter(g=>av(g)&&S.done[g.id]).length, numV=GVO.filter(av).length;
+  const doneG=GGR.filter(g=>S.done[g.id]).length;
+  const doneV=GVO.filter(g=>S.done[g.id]).length;
   const card=(t,s,meta,fn)=>h('button',{class:'cont',onclick:fn},
     h('div',{class:'ct'},h('b',{},t),h('span',{},s)),
     h('span',{class:'go'},meta));
   mount(h('div',{},
     topbar(),
     h('div',{class:'sec'},h('b',{},'اتعلّم'),h('span',{},LV[S.level])),
-    card('الوحدات','كلمات جديدة وتمارين قصيرة على كل وحدة',cntTxt(doneUnits,availUnits.length),()=>go('units')),
-    card('القواعد','دروس القواعد مشروحة بالعربي والإنجليزي',cntTxt(doneG,numG),()=>go('glist')),
-    card('الكلمات','كلمات كل وحدة مع شرحها في مكان واحد',cntTxt(doneV,numV),()=>go('words'))
+    card('الوحدات','كلمات جديدة وتمارين قصيرة على كل وحدة',cntTxt(doneUnits,UNITS.length),()=>go('units')),
+    card('القواعد','دروس القواعد مشروحة بالعربي والإنجليزي',cntTxt(doneG,GGR.length),()=>go('glist')),
+    card('الكلمات','كلمات كل وحدة مع شرحها في مكان واحد',cntTxt(doneV,GVO.length),()=>go('words'))
   ));
 }
 
-const cntTxt=(d,n)=>n===0?'—':(n===1?d+' مكتمل':d+' من '+n);
+const cntTxt=(d,n)=>n===0?'—':d+' من '+n;
 /* جمع عربي: 3-10 جمع، وغيره مفرد (1 كلمة، 2 كلمة، 3 كلمات، 11 كلمة) */
 function arPlural(n,one,many){n=Math.abs(Number(n)||0);return (n>=3&&n<=10)?many:one;}
 function arN(n,one,many){return n+' '+arPlural(n,one,many);}
@@ -957,13 +961,13 @@ function wordsScreen(){
   const guides=UNITS.filter(u=>u.g);
   if(guides.length){
     parts.push(h('div',{class:'sec'},h('b',{},'كلمات الوحدات'),h('span',{},arN(guides.length,'وحدة','وحدات'))));
-    parts.push(...guides.map(u=>h('button',{class:'row',onclick:()=>unitGuide(u)},
+    parts.push(...guides.map(u=>h('button',{class:'row',onclick:()=>unitGuide(u,()=>go('words'))},
       h('div',{},h('b',{},u.t),h('span',{},(UEXTRA[u.id]||[]).length?(arN(UEXTRA[u.id].length,'كلمة إضافية','كلمات إضافية')):'شرح الدرس')),
       h('span',{class:'tag'+(S.done[u.id]?' done':'')},'شرح'))));
   }
   mount(h('div',{},...parts));
 }
-function unitGuide(u){if(u&&u.g&&VGUIDES[u.g])grammar(VGUIDES[u.g],UEXTRA[u.id]||[]);}
+function unitGuide(u,back){if(u&&u.g&&VGUIDES[u.g])grammar(VGUIDES[u.g],UEXTRA[u.id]||[],back);}
 
 function practiceTab(){
   const due=dueWords().length;
@@ -991,21 +995,21 @@ function practiceTab(){
 function meTab(){ progress(); }
 
 /* ---------- الدرس: عرض الكلمات ثم الأسئلة ---------- */
-function learn(u,i){
+function learn(u,i,back=()=>go('units')){
   /* بنحفظ مكان الوقوف عشان «كمّل من حيث ما وقفت» يرجع لنفس الكلمة */
   if(!S.pos||typeof S.pos!=='object')S.pos={};S.pos[u.id]=i;S.lastLesson=u.id;save();
   const w={en:u.w[i][0],ar:u.w[i][1],ex:u.w[i][2],exAr:u.w[i][3]};
   const last=i===u.w.length-1;
   mount(h('div',{class:'quiz'},
-    h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('units')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/u.w.length*100)+'%'}))),
+    h('div',{class:'qtop'},h('button',{class:'x',onclick:back},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+((i+1)/u.w.length*100)+'%'}))),
     h('p',{class:'qt'},'كلمة جديدة '+(i+1)+' من '+u.w.length),
     h('div',{class:'card center gap'},
       WEMOJI[w.en]?h('img',{class:'wordpic',src:WEMOJI[w.en],alt:''}):null,
       h('div',{class:'big',dir:'ltr'},w.en),
-      h('div',{class:'chips'},TTS?h('button',{class:'speak',onclick:()=>sayOrWarn(w.en)},'استمع'):null,u.g?h('button',{class:'chip',onclick:()=>unitGuide(u)},'شرح الكلمات'):null),
+      h('div',{class:'chips'},TTS?h('button',{class:'speak',onclick:()=>sayOrWarn(w.en)},'استمع'):null,u.g?h('button',{class:'chip',onclick:()=>unitGuide(u,()=>learn(u,i,back))},'شرح الكلمات'):null),
       h('div',{class:'big',style:'font-size:26px'},w.ar),
       h('p',{dir:'ltr'},w.ex,(TTS||AUD[w.ex])?h('button',{class:'spk',onclick:function(){sayOrWarn(w.ex);}},'🔊'):null),h('p',{class:'mute'},w.exAr)),
-    h('button',{class:'btn',onclick:()=>last?startLesson(u):learn(u,i+1)},last?'ابدأ التمارين':'التالي')),false);
+    h('button',{class:'btn',onclick:()=>last?startLesson(u,back):learn(u,i+1,back)},last?'ابدأ التمارين':'التالي')),false);
 }
 function makeItems(words,per,types){
   const items=[];
@@ -1015,21 +1019,22 @@ function makeItems(words,per,types){
   });
   return shuffle(items);
 }
-function startLesson(u){
+function startLesson(u,back){
   const words=ALL.filter(w=>w.u===u.id&&!w.extra);
   /* الكلمة تتقدم صندوق واحد بس في الجلسة، مهما كان لها كذا تمرين */
   const seen={};
   runQuiz(makeItems(words,3,['mc','listen','type','fill']),{
+    retry:true,
     result:(w,ok)=>{if(seen[w.en])return;seen[w.en]=1;record(w,ok);},
-    exit:()=>go('units'),
+    exit:back,
     done:(right,total)=>{
       const pass=total>0&&right/Math.max(1,total)>=0.7;
       /* النقط بتتحسب مرة واحدة بس: أول مرة الدرس يتعدى */
-      const first=!S.done[u.id];const gain=first?(10+right*3):0;if(gain)addXp(gain);
+      const first=!S.done[u.id];const gain=first&&pass?(10+right*3):0;if(gain)addXp(gain);
       if(pass){S.done[u.id]=true;S.doneSig[u.id]=lessonSig(u.id);}touchDay();save();
       const lines=[pass?'أجبت صح على '+right+' من '+total:'محتاج 70% عشان الدرس يتحسب. جاوبت '+right+' من '+total];
       if(gain)lines.push('حصلت على '+arN(gain,'نقطة','نقاط'));
-      resultScreen(pass?'أحسنت!':'كمّل شوية',lines,pass?'العودة للرئيسية':'أعد الدرس',()=>pass?go('home'):learn(u,0),pass);
+      resultScreen(pass?'أحسنت!':'كمّل شوية',lines,pass?'العودة للرئيسية':'أعد الدرس',()=>pass?go('home'):learn(u,0,back),pass);
     }});
 }
 
@@ -1159,7 +1164,7 @@ function mixP(text){
 }
 
 let gLang='ar';
-function grammar(g,extra){
+function grammar(g,extra,back=()=>go(g.track==='vocab'?'words':'glist')){
   const body=h('div',{class:'gap'});
   const chipAr=h('button',{class:'chip',onclick:()=>{gLang='ar';sync();}},'بالعربي');
   const chipEn=h('button',{class:'chip',onclick:()=>{gLang='en';sync();}},'English');
@@ -1178,18 +1183,18 @@ function grammar(g,extra){
     ]);
   }
   sync();
-  const back=()=>go(g&&g.track==='vocab'?'words':'glist');
   mount(h('div',{class:'gap'},
     h('div',{class:'qtop'},h('button',{class:'x',onclick:back},'خروج'),h('div',{class:'chips'},chipAr,chipEn)),
     h('div',{class:'card'},h('b',{style:'font-size:22px'},g.tAr),g.t===g.tAr?null:h('p',{class:'mute',dir:'ltr'},g.t)),
     body,
     h('button',{class:'btn',onclick:()=>runQuiz(g.q.map((p,qi)=>({t:'gq',q:p[0],o:p[1],a:p[2],tr:(QTR[g.id]||[])[qi]})),{
-      exit:()=>grammar(g,extra),
-      done:(r,t)=>{const first=!S.done[g.id];const gain=first?(8+r*3):0;if(gain)addXp(gain);
-        if(t>0&&r/Math.max(1,t)>=0.7){S.done[g.id]=true;S.doneSig[g.id]=lessonSig(g.id);}touchDay();save();
-        const ps=r/Math.max(1,t)>=0.7;const lines=[ps?'أجبت صح على '+r+' من '+t:'محتاج 70% عشان الدرس يتحسب. جاوبت '+r+' من '+t];
+      exit:()=>grammar(g,extra,back),
+      done:(r,t)=>{const ps=t>0&&r/t>=0.7;
+        const gain=ps&&!S.done[g.id]?(8+r*3):0;if(gain)addXp(gain);
+        if(ps){S.done[g.id]=true;S.doneSig[g.id]=lessonSig(g.id);}touchDay();save();
+        const lines=[ps?'أجبت صح على '+r+' من '+t:'محتاج 70% عشان الدرس يتحسب. جاوبت '+r+' من '+t];
         if(gain)lines.push('حصلت على '+arN(gain,'نقطة','نقاط'));
-        resultScreen(ps?'أحسنت!':'كمّل شوية',lines,ps?'رجوع':'أعد الدرس',()=>ps?go('home'):grammar(g),ps);}})},'ابدأ التمارين ('+arN(g.q.length,'سؤال','أسئلة')+')')),false);
+        resultScreen(ps?'أحسنت!':'كمّل شوية',lines,ps?'رجوع':'أعد الدرس',()=>ps?back():grammar(g,extra,back),ps);}})},'ابدأ التمارين ('+arN(g.q.length,'سؤال','أسئلة')+')')),false);
 }
 
 
@@ -1583,6 +1588,16 @@ const SCEN=[
  {id:'direc',t:'سؤال عن الطريق',hi:'You look a little lost. Are you looking for somewhere?',hiAr:'تبدو تائهاً قليلاً. هل تبحث عن مكان؟'},
  {id:'work',t:'زميل شغل',hi:'Morning! Did you get the email I sent you yesterday?',hiAr:'صباح الخير! هل وصلك البريد الذي أرسلته لك أمس؟'}
 ];
+function correctionKey(text){
+  return String(text||'').normalize('NFKC').toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[\p{M}\u0640]/gu,'').replace(/[^\p{L}\p{N}' ]/gu,' ').replace(/\s+/g,' ').trim();
+}
+function isCorrection(said,correct){
+  const key=correctionKey(correct);return !!key&&correctionKey(said)!==key;
+}
+function coachLine(line){
+  const match=String(line||'').match(/قلت\s+(.+?)\s+و?الصح\s+([^،,؛;.!؟\n]+)/u);
+  return match&&isCorrection(match[1],match[2])?line.trim():'';
+}
 function parseReply(raw){
   const pick=function(k){const re=new RegExp(k+'\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:SAYAR|SAY|FIX|WHY|PRON)\\s*:|$)','i');const m=re.exec(raw);return m?m[1].trim():'';};
   let a=pick('SAY'),ar=pick('SAYAR'),f=pick('FIX'),w=pick('WHY'),pr=pick('PRON');
@@ -1594,7 +1609,7 @@ function parseReply(raw){
 }
 let CS={scen:'rest',msgs:[]};
 /* تاريخ كل سيناريو لوحده، عشان التبديل ما يمسحش الكلام */
-const CSH={};
+const CSH={},chatViews=new WeakMap();
 
 function listen(onText,onErr){
   if(!SR){onErr&&onErr('unsupported');return;}
@@ -1617,16 +1632,18 @@ function chat(){
         h('button',{class:'btn',onclick:()=>settings()},'افتح الإعدادات'),
         h('button',{class:'btn ghost',onclick:()=>go('home')},'ارجع للدروس'))));
   }
+  const msgs=CS.msgs;
   const box=h('div',{class:'msgs'});
   const inp=h('input',{type:'text',dir:'ltr',placeholder:'Type in English...'});
   const mic=h('button',{class:'mic',html:SVG.mic});
   const send=h('button',{class:'send',html:SVG.send});
   const status=h('p',{class:'hint'},'اتكلم إنجليزي أو اكتب. هرد عليك بالإنجليزي وأصححلك غلطك.');
-  const scn=h('div',{class:'scn'},SCEN.map(x=>h('button',{class:'chip'+(x.id===CS.scen?' on':''),onclick:()=>{if(x.id===CS.scen)return;CSH[CS.scen]=CS.msgs;CS={scen:x.id,msgs:(CSH[x.id]||[]).slice()};chat();}},x.t)));
+  const scn=h('div',{class:'scn'},SCEN.map(x=>h('button',{class:'chip'+(x.id===CS.scen?' on':''),onclick:()=>{if(x.id===CS.scen)return;CSH[CS.scen]=CS.msgs;CS={scen:x.id,msgs:CSH[x.id]||[]};chat();}},x.t)));
   function node(m){
+    if(m.role==='notice'||m.role==='pending')return [h('p',{class:'chat-note',role:'status'},m.text)];
     if(m.role==='user'){
       const out=[h('div',{class:'msg user',dir:'auto'},m.text)];
-      if(m.fix)out.push(h('div',{class:'fixbox'},
+      if(isCorrection(m.text,m.fix))out.push(h('div',{class:'fixbox'},
         h('b',{},'✍️ الصح: '),h('span',{dir:'ltr'},m.fix),
         TTS?h('button',{class:'spk',onclick:()=>say(m.fix)},'🔊'):null,
         m.why?h('p',{class:'hint'},m.why):'',
@@ -1639,35 +1656,32 @@ function chat(){
     if(m.ar)parts.push(h('p',{class:'hint',dir:'rtl',style:'text-align:right;margin:2px 6px 8px'},m.ar));
     return parts;
   }
-  function draw(){box.replaceChildren.apply(box,[].concat.apply([],CS.msgs.map(node)));}
+  function draw(){box.replaceChildren(...msgs.flatMap(node));}
+  function refresh(){if(CS.msgs===msgs)chatViews.get(msgs)?.();}
+  chatViews.set(msgs,draw);
   async function sendText(t){
     t=String(t||'').trim();if(!t)return;
-    CS.msgs.push({role:'user',text:t});
-    const ph={role:'model',text:'...'};
-    CS.msgs.push(ph);draw();inp.value='';
-    const guard=setTimeout(function(){
-      if(ph.text==='...'){ph.text='الاتصال واقف ومش بيرجع. جرب تانى.';draw();}
-    },45000);
+    const hist=msgs.filter(m=>m.role==='user'||m.role==='model').slice(-10).map(m=>({role:m.role,text:m.text}));
+    const u={role:'user',text:t},ph={role:'pending',text:'...'};
+    msgs.push(u,ph);refresh();inp.value='';
+    const guard=setTimeout(()=>{ph.role='notice';ph.text='الاتصال واقف ومش بيرجع. جرب تانى.';refresh();},45000);
     try{
-      const hist=CS.msgs.slice(0,-2).slice(-10).map(m=>({role:m.role,text:m.text}));
-      const raw=await gem(t,SYSPROMPT,hist);
-      const p=parseReply(raw);
-      ph.text=p.text;ph.ar=p.ar;ph.pron=p.pron;
-      const u=CS.msgs[CS.msgs.length-2];
-      if(u&&u.role==='user'&&p.fix){u.fix=p.fix;u.why=p.why;}
-      if(u&&u.role==='user'&&p.pron)u.pron=p.pron;
+      const p=parseReply(await gem(t,SYSPROMPT,hist));
       clearTimeout(guard);
-      draw();
-      say(p.fix?(p.text+' … '+p.fix):p.text).then(function(ok){
-        if(!ok)status.textContent='الصوت مش شغال: '+(LASTERR||'مفيش صوت إنجليزي متاح')+' — الإعدادات ← افحص الصوت بالتفصيل';
+      if(!p.text)throw new Error('empty reply');
+      Object.assign(ph,{role:'model',text:p.text,ar:p.ar});
+      if(isCorrection(t,p.fix)){u.fix=p.fix;u.why=p.why;u.pron=p.pron;}
+      refresh();
+      if(box.isConnected)say(u.fix?(p.text+' … '+u.fix):p.text).then(ok=>{
+        if(!ok)status.textContent='الصوت مش شغال. الإعدادات ← افحص الصوت بالتفصيل';
       });
     }catch(e){
       clearTimeout(guard);
-      const m=String(e.message||'');
-      ph.text=/high demand|overload|temporarily|429|503|UNAVAILABLE/i.test(m)
+      ph.role='notice';
+      ph.text=/high demand|overload|temporarily|429|503|UNAVAILABLE/i.test(String(e.message||''))
         ?'السيرفر مشغول دلوقتي. جرب تانى بعد لحظة.'
-        :('مش شغال: '+m+'\nافتح الإعدادات واضغط «اختبر المفاتيح».');
-      draw();
+        :'مش قادر أرد دلوقتي. افتح الإعدادات واضغط «اختبر المفاتيح». آخر رسالة لسه موجودة هنا.';
+      refresh();
     }
   }
   send.addEventListener('click',()=>sendText(inp.value));
@@ -1718,7 +1732,7 @@ function chat(){
       const mm=String(e.message||'');
       status.textContent=/high demand|overload|temporarily|429|503|UNAVAILABLE/i.test(mm)
         ?'جوجل مشغولة دلوقتي، جرب تانى بعد لحظة.'
-        :('مش عارف أسمعك: '+mm);
+        :'مش عارف أسمعك دلوقتي. اتأكد من المفتاح والنت.';
     }
   });
   if(!CS.msgs.length){
@@ -1731,8 +1745,9 @@ function chat(){
     status,
     h('div',{class:'composer'},mic,inp,send)),false);
   draw();
-  say(CS.msgs[CS.msgs.length-1].text).then(function(ok){
-    if(!ok)status.textContent='الصوت مش شغال: '+(LASTERR||'مفيش صوت إنجليزي متاح')+' — دوس «🔊 اسمع» تانى، أو الإعدادات ← افحص الصوت بالتفصيل';
+  const last=msgs[msgs.length-1];
+  if(last.role==='model')say(last.text).then(function(ok){
+    if(!ok)status.textContent='الصوت مش شغال. دوس «🔊 اسمع» تانى، أو الإعدادات ← افحص الصوت بالتفصيل';
   });
 }
 
@@ -1740,23 +1755,31 @@ function chat(){
 function lev(a,b){const m=a.length,n=b.length;let p=[],c=[];for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){c[0]=i;for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));const t=p;p=c;c=t;}return p[n];}
 function sim(a,b){a=norm(a);b=norm(b);if(!a||!b)return 0;return Math.max(0,1-lev(a,b)/Math.max(a.length,b.length));}
 
+const exactWord=(heard,target)=>{const t=correctionKey(target);return !!t&&correctionKey(heard)===t;};
+async function exactTranscript(wav){
+  const prompt='Transcribe exactly the English words actually spoken in this recording. Do not correct, add, or omit any words. Output one line: HEARD: <transcript>. If nothing was spoken, output HEARD: with nothing after it.';
+  const raw=await gemParts([{text:prompt},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],320);
+  const m=/^HEARD:[ \t]*([^\n\r]*)/im.exec(raw);
+  return m?m[1].trim():'';
+}
+
 function speakDrill(){
   if(!SR)return mount(h('div',{class:'gap'},h('div',{class:'hd'},h('div',{class:'l'},'تدريب النطق')),
     h('div',{class:'card center gap'},h('div',{class:'big'},'محتاج مايك'),
       h('p',{class:'hint'},'تدريب النطق بيسمعك. افتح التطبيق من Chrome على أندرويد.'))),false);
-  const words=shuffle(ALL).slice(0,10);let i=0,score=0;
+  const words=shuffle(ALL).slice(0,10);let i=0;const score=sessionScore();
   function step(){
-    if(i>=words.length)return resultScreen('خلصت التدريب',['نطقك صح في '+score+' من '+arN(words.length,'كلمة','كلمات')],'العودة',()=>go('home'));
-    const w=words[i];
+    if(i>=words.length)return resultScreen('خلصت التدريب',['نطقك صح في '+score.count()+' من '+arN(words.length,'كلمة','كلمات')],'العودة',()=>go('home'));
+    const id=i,w=words[id];
     const heard=h('p',{class:'hint'},''),verdict=h('div',{class:'verdict'},'');
     const next=h('button',{class:'btn ghost',onclick:()=>{i++;step();}},'اللي بعده');next.hidden=true;
     const talk=h('button',{class:'btn',onclick:()=>{
       verdict.className='verdict';verdict.textContent='بسمعك...';
       listen(t=>{
-        const s=sim(t,w.en);if(s>=0.75)score++;
+        const s=sim(t,w.en),ok=exactWord(t,w.en);if(ok)score.accept(id);
         heard.textContent='سمعت: '+t;
-        verdict.className='verdict '+(s>=0.75?'ok':'bad');
-        verdict.textContent=s>=0.9?'نطقك ممتاز ✓':s>=0.75?'قريب خالص ✓':s>=0.5?'قريب، بس شد شوية':'جرّب تاني، اسمع الأول';
+        verdict.className='verdict '+(ok?'ok':'bad');
+        verdict.textContent=ok?'نطقك ممتاز ✓':s>=0.5?'قريب، بس شد شوية':'جرّب تاني، اسمع الأول';
         next.hidden=false;
       },err=>{verdict.className='verdict bad';verdict.textContent=err==='no-speech'?'مسمعتش حاجة، جرّب تاني':'الميكروفون مش شغال';});
     }},'اتكلم');
@@ -1777,10 +1800,10 @@ function speakDrill(){
 function startDrill(){return GKEY?speakDrillAI():speakDrill();}
 
 function speakDrillAI(){
-  const words=shuffle(ALL).slice(0,8);let i=0,ok=0;
+  const words=shuffle(ALL).slice(0,8);let i=0;const score=sessionScore();
   function step(){
-    if(i>=words.length)return resultScreen('خلصت التدريب',['نطقك صح في '+ok+' من '+arN(words.length,'كلمة','كلمات')],'العودة',()=>go('home'));
-    const w=words[i];
+    if(i>=words.length)return resultScreen('خلصت التدريب',['نطقك صح في '+score.count()+' من '+arN(words.length,'كلمة','كلمات')],'العودة',()=>go('home'));
+    const id=i,w=words[id];
     const heard=h('p',{class:'hint'},'');
     const tip=h('div',{class:'verdict'},'');
     const next=h('button',{class:'btn ghost',onclick:()=>{i++;step();}},'اللي بعده');next.hidden=true;
@@ -1802,33 +1825,25 @@ function speakDrillAI(){
       if(GQKEY){
         try{
           const hd=await groqSTT(wav);
-          const norm=function(x){return String(x).toLowerCase().replace(/[^a-z']/g,'');};
-          const good=!!hd&&norm(hd).indexOf(norm(w.en))>=0;
+          const good=exactWord(hd,w.en);
           if(hd)heard.textContent='سمعت: '+hd;
-          if(good)ok++;
+          if(good)score.accept(id);
           tip.className='verdict '+(good?'ok':'bad');
           if(good){tip.textContent='نطقك صح ✓';}
-          else{
-            try{
-              const tt=await groqChat('You are an English pronunciation coach for an Egyptian Arabic speaker. Answer only in Egyptian Arabic.',
-                [{role:'user',content:'Target word: "'+w.en+'". They said: "'+(hd||'nothing')+'". Write one short line in Egyptian Arabic: قلت X والصح Y, and say which sound to fix. No other text.'}],200);
-              tip.textContent=tt;
-            }catch(e2){tip.textContent='الكلمة محتاجة تتظبط. اسمعها وجرب تاني.';}
-          }
+          else wordTips(tip,w.en,hd);
           next.hidden=false;
           talk.dataset.busy='';talk.textContent=old;
           return;
         }catch(e0){LASTERR='word: '+(e0.message||'');}
       }
       try{
-        const prompt='You are an English pronunciation coach for an Egyptian Arabic speaker. The target word is: "'+w.en+'". Listen to the recording and answer in EXACTLY this format, three lines, nothing else:\nHEARD: <the English word you actually heard, or nothing>\nVERDICT: OK if they said the target word clearly, otherwise NO\nTIP: <one short sentence in Egyptian Arabic telling them exactly which sound to fix, for example "قلت فود والصح فيد، طوّل في الـ ee". If VERDICT is OK write "نطقك صح".>';
-        const t=await gemParts([{text:prompt},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],300);
-        const m1=/HEARD:\s*(.+)/i.exec(t),m2=/VERDICT:\s*(\w+)/i.exec(t),m3=/TIP:\s*([\s\S]+)/i.exec(t);
-        const good=m2?/ok/i.test(m2[1]):false;
-        if(good)ok++;
-        if(m1&&m1[1].trim())heard.textContent='سمعت: '+m1[1].trim();
+        const hd=await exactTranscript(wav);
+        const good=exactWord(hd,w.en);
+        if(good)score.accept(id);
+        if(hd)heard.textContent='سمعت: '+hd;
         tip.className='verdict '+(good?'ok':'bad');
-        tip.textContent=m3?m3[1].trim():(good?'نطقك صح ✓':'جرّب تاني، اسمع الأول');
+        tip.textContent=good?'نطقك صح ✓':'جرّب تاني، اسمع الأول';
+        if(!good)wordTips(tip,w.en,hd);
         next.hidden=false;
       }catch(e){
         tip.className='verdict bad';
@@ -1896,68 +1911,84 @@ const SENT=[
 ];
 
 /* ---------- مقارنة النطق بالكلام المفهوم ---------- */
-function wordDiff(target,heard){
-  const norm=function(w){return String(w).toLowerCase().replace(/[^a-z']/g,'');};
-  const hw=String(heard||'').split(/\s+/).map(norm).filter(Boolean);
-  const set={};hw.forEach(function(w){set[w]=1;});
-  const bad=[];
-  String(target||'').split(/\s+/).forEach(function(w){
-    const n=norm(w);
-    if(n&&!set[n])bad.push(w.replace(/[^A-Za-z']/g,''));
-  });
-  return bad;
+const SMALL_NUM='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS='  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+function numberWords(n){
+  if(n<20)return SMALL_NUM[n];
+  if(n<100)return TENS[Math.floor(n/10)]+(n%10?' '+SMALL_NUM[n%10]:'');
+  const unit=n<1000?100:1000;
+  return numberWords(Math.floor(n/unit))+(unit===100?' hundred':' thousand')+(n%unit?' '+numberWords(n%unit):'');
 }
-
-/* مطابقة صارمة: مفيش نجاح غير لما الكلام المسموع يطابق الجملة كلمة بكلمة وبنفس الترتيب */
+const CONTRACTIONS={"i'm":"i am","can't":"can not",cannot:"can not","won't":"will not","shan't":"shall not","let's":"let us","aren't":"are not"};
+const AUX_SUBJECT=/^(?:i|you|he|she|it|we|they|that|there|who|what|where|when|why|how)$/;
+function readingTokens(text){
+  const cleaned=String(text||'').normalize('NFKC').replace(/[‘’]/g,"'").replace(/\b\d{1,3}(?:,\d{3})+\b/g,m=>m.replace(/,/g,''));
+  return [...cleaned.matchAll(/[\p{L}\p{M}]+(?:'[\p{L}\p{M}]+)*|\p{N}+/gu)].flatMap((m,index)=>{
+    const word=m[0].toLowerCase(),raw=m[0];
+    const token=(...forms)=>({forms,index,raw});
+    if(/^\d{1,4}$/.test(word))return numberWords(Number(word)).split(' ').map(w=>token(w));
+    if(Object.hasOwn(CONTRACTIONS,word))return CONTRACTIONS[word].split(' ').map(w=>token(w));
+    if(word.endsWith("n't"))return [token(word.slice(0,-3)),token('not')];
+    const suffix=/^([a-z]+)'(re|ve|ll|d|s)$/.exec(word);
+    if(suffix&&AUX_SUBJECT.test(suffix[1])){
+      const s=suffix[2];
+      return [token(suffix[1]),s==='d'?token('would','had'):s==='s'?token('is','has'):token(({re:'are',ve:'have',ll:'will'})[s])];
+    }
+    return [token(word)];
+  });
+}
 function strictMatch(target,heard){
-  const nm=function(w){return String(w).toLowerCase().replace(/[^a-z' ]/g,'').replace(/'/g,'');};
-  const t=String(target||'').split(/\s+/).map(nm).filter(Boolean);
-  const hw=String(heard||'').split(/\s+/).map(nm).filter(Boolean);
-  if(!t.length||!hw.length)return{ok:false,bad:t.slice()};
-  const n=t.length,m=hw.length,dp=[];
-  for(let i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));dp[i][0]=i;}
-  for(let j=0;j<=m;j++)dp[0][j]=j;
-  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
-    dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(t[i-1]===hw[j-1]?0:1));
-  }
-  const bad=[];
+  const t=readingTokens(target),hw=readingTokens(heard),n=t.length,m=hw.length;
+  const equal=(a,b)=>a.forms.some(x=>b.forms.includes(x));
+  const dp=Array.from({length:n+1},(_,i)=>[i,...Array(m).fill(0)]);
+  for(let j=1;j<=m;j++)dp[0][j]=j;
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(equal(t[i-1],hw[j-1])?0:1));
+  const pairs=[];
   let i=n,j=m;
-  while(i>0&&j>0){
-    if(t[i-1]===hw[j-1]&&dp[i][j]===dp[i-1][j-1]){i--;j--;continue;}
-    if(dp[i][j]===dp[i-1][j-1]+1){bad.push(t[i-1]);i--;j--;continue;}
-    if(dp[i][j]===dp[i-1][j]+1){bad.push(t[i-1]);i--;continue;}
-    j--;
+  while(i||j){
+    const a=t[i-1],b=hw[j-1];
+    if(i&&j&&equal(a,b)&&dp[i][j]===dp[i-1][j-1]){i--;j--;continue;}
+    if(i&&j&&dp[i][j]===dp[i-1][j-1]+1){pairs.push({index:a.index,word:a.raw,said:b.raw});i--;j--;continue;}
+    if(i&&dp[i][j]===dp[i-1][j]+1){pairs.push({index:a.index,word:a.raw,said:''});i--;continue;}
+    pairs.push({index:-1,word:'',said:b.raw});j--;
   }
-  while(i>0){bad.push(t[i-1]);i--;}
-  return{ok:dp[n][m]===0,bad:bad.reverse()};
+  const uniq=new Map();
+  for(const p of pairs.reverse()){
+    if(p.word&&p.said&&!isCorrection(p.said,p.word))continue;
+    uniq.set(JSON.stringify(p),p);
+  }
+  return {ok:n>0&&dp[n][m]===0,pairs:[...uniq.values()]};
 }
-/* مقارنة كل كلمة غلط بالكلمة اللي اتسمعت فعلاً، بدل ما نصدّر المقارنة لموديل */
-function alignWords(target,heard,bad){
-  const nm=function(w){return String(w).toLowerCase().replace(/[^a-z']/g,'');};
-  const hw=String(heard||'').split(/\s+/).map(function(w){return w.replace(/[^A-Za-z']/g,'');}).filter(Boolean);
-  return (bad||[]).map(function(w){
-    const t=nm(w);let best='',bd=99;
-    hw.forEach(function(x){const d=lev(nm(x),t);if(d<bd){bd=d;best=x;}});
-    const lim=Math.max(2,Math.round(t.length*0.5));
-    return {word:w,said:(bd<=lim?best:'')};
-  });
-}
-function showTips(tip,target,heard,bad){
-  const pairs=alignWords(target,heard,bad);
+function showTips(tip,pairs){
   if(!pairs.length)return;
   tip.replaceChildren(h('span',{},'الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.'),
-    ...pairs.map(function(a){
-      return h('p',{class:'hint',style:'margin:6px 0 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap'},
-        h('button',{class:'spk',onclick:function(){say(a.word);}},'🔊'),
-        h('span',{dir:'ltr',class:'lat',style:'font-weight:800'},a.word),
-        h('span',{},a.said?('· قلت «'+a.said+'» والصح «'+a.word+'»'):'· الكلمة دي مسمعتهاش'));
-    }));
+    ...pairs.map(a=>h('p',{class:'hint',style:'margin:6px 0 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap'},
+      a.word?h('button',{class:'spk',onclick:()=>say(a.word)},'🔊'):null,
+      a.word?h('span',{dir:'ltr',class:'lat',style:'font-weight:800'},a.word):null,
+      !a.word?'· سمعت كلمة زيادة: «'+a.said+'»':a.said?('· قلت «'+a.said+'» والصح «'+a.word+'»'):'· الكلمة دي مسمعتهاش')));
 }
-async function readTips(target,heard,bad){
+function wordTips(tip,target,heard){
+  tip.textContent='الكلمة محتاجة تتظبط. اسمعها وجرب تاني.';
+  if(!heard||!isCorrection(heard,target))return;
+  const node=h('p',{class:'hint'},'قلت «',h('bdi',{dir:'ltr'},heard),'» والصح «',h('bdi',{dir:'ltr'},target),'»');
+  tip.append(node);
+  readTips(target,heard,[{word:target,said:heard}]).then(tips=>{
+    if(node.isConnected)for(const text of new Set(tips))tip.append(h('p',{class:'hint'},text));
+  }).catch(()=>{});
+}
+async function readTips(target,heard,pairs){
+  const wrong=pairs.filter(p=>p.word&&p.said&&isCorrection(p.said,p.word));
+  if((!GQKEY&&!GKEY)||!wrong.length)return [];
   const sys='You are an English pronunciation coach for an Egyptian Arabic speaker. Answer only in Egyptian Arabic.';
-  const p='Target sentence: "'+target+'"\nWhat they actually said: "'+heard+'"\nWords they got wrong: '+bad.join(', ')+
-    '\nFor each wrong word write one short line in Egyptian Arabic in exactly this shape: word: قلت X والصح Y. Separate the lines with || . No other text.';
-  return await groqChat(sys,[{role:'user',content:p}],320);
+  const p='Target sentence: '+JSON.stringify(target)+'\nTranscript: '+JSON.stringify(heard)+
+    '\nAligned pairs (word is the target; said is what the learner actually said): '+JSON.stringify(wrong.map(({word,said})=>({word,said})))+
+    '\nUse only these exact English target/heard words. Format each line as EXPECTED: قلت HEARD والصح EXPECTED، then a short Egyptian Arabic sound tip. Separate lines with || . No other text.';
+  const out=GQKEY?await groqChat(sys,[{role:'user',content:p}],320):await gem(p,sys,[]);
+  return out.split(/\|\||\n/).map(coachLine).filter(Boolean).flatMap(line=>{
+    const m=line.match(/^([^:]+):\s*قلت\s+(.+?)\s+و?الصح\s+([^،,]+)[،,]\s*(.+)$/u);
+    if(!m||!wrong.some(a=>exactWord(a.word,m[1])&&exactWord(a.said,m[2])&&exactWord(a.word,m[3])))return [];
+    return [m[4]];
+  });
 }
 
 /* ---------- اقراها صح: نطق الجمل ---------- */
@@ -1972,10 +2003,10 @@ function readDrill(){
         h('button',{class:'btn ghost',onclick:()=>go('practice')},'ارجع'))));
   }
   const list=shuffle(SENT.slice()).slice(0,6);
-  let i=0,good=0;
+  let i=0;const score=sessionScore();
   function step(){
-    if(i>=list.length)return resultScreen('خلصت القراية',['نطقت '+good+' من '+list.length+' جملة صح'],'العودة',()=>go('home'));
-    const target=list[i];
+    if(i>=list.length)return resultScreen('خلصت القراية',['نطقت '+score.count()+' من '+list.length+' جملة صح'],'العودة',()=>go('home'));
+    const id=i,target=list[id];
     const sentEl=h('div',{class:'sent',dir:'ltr'},target);
     const heard=h('p',{class:'hint'},'');
     const tip=h('div',{class:'verdict',style:'white-space:pre-line'},'');
@@ -1988,15 +2019,40 @@ function readDrill(){
         h('button',{class:'speak',onclick:function(){say(target);}},'🔊 اسمعها صح'));
     }
     const next=h('button',{class:'btn ghost',onclick:()=>{i++;step();}},'اللي بعدها');next.hidden=true;
-    const norm=w=>String(w).toLowerCase().replace(/[^a-z']/g,'');
-    function paint(bad){
-      const set=new Set((bad||[]).map(norm));
-      sentEl.replaceChildren.apply(sentEl,target.split(' ').map(w=>h('span',{class:set.has(norm(w))?'wbad':''},w+' ')));
+    function paint(pairs){
+      const set=new Set(pairs.map(p=>p.index));
+      let j=0;
+      sentEl.replaceChildren(...target.split(/(\s+)/).map(w=>{
+        if(/^\s+$/.test(w))return document.createTextNode(w);
+        const tokens=readingTokens(w),count=new Set(tokens.map(t=>t.index)).size;
+        const bad=tokens.some(t=>set.has(j+t.index));j+=count;
+        return h('span',{class:bad?'wbad':''},w);
+      }));
+    }
+    let revision=0;
+    function grade(hd){
+      const mm=strictMatch(target,hd);
+      if(hd)heard.textContent='سمعت: '+hd;
+      paint(mm.pairs);
+      tip.className='verdict '+(mm.ok?'ok':'bad');
+      if(mm.ok){score.accept(id);tip.textContent='نطقك صح ✓';}
+      else if(!hd){tip.textContent='مسمعتش حاجة. جرّب تاني وأنا سامعك.';}
+      else{
+        tip.textContent='الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.';
+        showTips(tip,mm.pairs);
+        if(mm.pairs.length){
+          const attempt=revision;
+          readTips(target,hd,mm.pairs).then(tips=>{
+            if(attempt===revision&&tip.isConnected)for(const text of new Set(tips))tip.append(h('p',{class:'hint'},text));
+          }).catch(()=>{});
+        }
+      }
+      if(hd)showFix(!mm.ok);
     }
     const rec=h('button',{class:'btn',onclick:async()=>{
       if(rec.dataset.busy)return;
-      rec.dataset.busy='1';
-      tip.className='verdict';tip.textContent='';heard.textContent='';paint([]);
+      rec.dataset.busy='1';revision++;
+      tip.className='verdict';tip.textContent='';heard.textContent='';paint([]);fixBox.style.display='none';
       rec.textContent='بسمعك... اقرا الجملة بصوت عالى';
       let wav;
       try{wav=await recordWav(6500);}
@@ -2010,22 +2066,7 @@ function readDrill(){
       if(GQKEY){
         try{
           const hd=await groqSTT(wav);
-          if(!hd||!String(hd).trim()){
-            tip.className='verdict bad';tip.textContent='مسمعتش حاجة. جرّب تاني وأنا سامعك.';
-            next.hidden=false;rec.dataset.busy='';rec.textContent='اقرا الجملة';
-            return;
-          }
-          const mm=strictMatch(target,hd);
-          const bad=mm.bad;
-          heard.textContent='سمعت: '+hd;
-          paint(bad);
-          if(mm.ok){good++;tip.className='verdict ok';tip.textContent='نطقك صح ✓';showFix(false);}
-          else{
-            tip.className='verdict bad';
-            tip.textContent='الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.';
-            showFix(true);
-            showTips(tip,target,hd,bad);
-          }
+          grade(String(hd||'').trim());
           next.hidden=false;
           rec.dataset.busy='';rec.textContent='اقرا الجملة';
           return;
@@ -2034,24 +2075,7 @@ function readDrill(){
         }
       }
       try{
-        const prompt='You are an English pronunciation coach for an Egyptian Arabic speaker. The target sentence is: "'+target+'"\nListen to the recording of them reading it. Answer ONLY in this exact format, three lines, nothing else:\nHEARD: <the sentence as you actually heard it>\nBAD: <comma separated list of the words from the TARGET sentence that were mispronounced or unclear; write NONE if every word was clear>\nTIP: <for each bad word, one item in Egyptian Arabic in this shape: word: قلت X والصح Y. Separate items with ||. If BAD is NONE write نطقك صح>';
-        const t=await gemParts([{text:prompt},{inlineData:{mimeType:'audio/wav',data:b64(wav)}}],320);
-        const bm=/BAD:\s*(.+)/i.exec(t);
-        const modelBad=((bm&&bm[1])||'').split(/[,،]/).map(x=>x.trim()).filter(x=>x&&!/^none$/i.test(x)&&!/^لا$/i.test(x));
-        const hm=/HEARD:\s*(.+)/i.exec(t);
-        const hd=(hm&&hm[1].trim())?hm[1].trim():'';
-        const mm=strictMatch(target,hd);
-        const bad=mm.ok?[]:(modelBad.length?modelBad:mm.bad);
-        if(hd)heard.textContent='سمعت: '+hd;
-        paint(bad);
-        const tm=/TIP:\s*([\s\S]+)/i.exec(t);
-        if(mm.ok&&!modelBad.length){good++;tip.className='verdict ok';tip.textContent='نطقك صح ✓';showFix(false);}
-        else{
-          tip.className='verdict bad';
-          tip.textContent='الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.';
-          showTips(tip,target,hd,bad);
-          showFix(true);
-        }
+        grade(await exactTranscript(wav));
         next.hidden=false;
       }catch(e){
         tip.className='verdict bad';
@@ -2080,6 +2104,7 @@ function reviewTab(){
     h('p',{class:'mute'},'سنراجع '+arN(batch.length,'كلمة','كلمات')+' الآن.'),
     h('button',{class:'btn',onclick:()=>runQuiz(makeItems(batch,1,['mc','listen','type']),{
       result:record,
+      retry:true,
       exit:()=>go('review'),
       done:(right,total)=>{const gain=5+right*2;addXp(gain);touchDay();save();
         resultScreen('انتهت المراجعة',['صح '+right+' من '+total,'حصلت على '+arN(gain,'نقطة','نقاط')],'العودة',()=>go('home'));}})},'ابدأ المراجعة'))));
@@ -2088,15 +2113,16 @@ function reviewTab(){
 /* ---------- تقدمي ---------- */
 let confirmReset=false;
 function progress(){
-  const learned=Object.keys(S.words).length;
-  const mastered=Object.values(S.words).filter(o=>o.box>=4).length;
+  const tracked=[...CORE_WORDS].filter(w=>Object.hasOwn(S.words,w)&&S.words[w]&&S.words[w].box>0);
+  const learned=tracked.length,total=CORE_WORDS.size;
+  const mastered=tracked.filter(w=>S.words[w].box>=4).length;
   const btn=h('button',{class:'btn ghost',onclick:()=>{
     if(!confirmReset){confirmReset=true;btn.textContent='اضغط مرة أخرى لتأكيد مسح كل التقدّم';return;}
     confirmReset=false;S=def();save();go('home');}},'مسح كل التقدّم');
   mount(h('div',{class:'gap'},topbar(),
     h('div',{class:'card'},h('b',{},'مستواك: '+(S.level===null?'لم يُحدد':LV[S.level])),
-      h('p',{class:'mute'},'كلمات تعلمتها: '+learned+' من '+ALL.length),
-      h('div',{class:'prog'},h('i',{style:'width:'+(learned/ALL.length*100)+'%'}))),
+      h('p',{class:'mute'},'كلمات تعلمتها: '+learned+' من '+total),
+      h('div',{class:'prog'},h('i',{style:'width:'+(learned/total*100)+'%'}))),
     h('div',{class:'stats'},
       h('div',{class:'stat'},h('b',{},shownStreak()),arPlural(shownStreak(),'يوم متتالي','أيام متتالية')),
       h('div',{class:'stat'},h('b',{},S.xp),arPlural(S.xp,'نقطة','نقاط')),
@@ -2111,10 +2137,14 @@ function progress(){
 function placement(){
   const picks=shuffle(PLACE).slice(0,10);
   runQuiz(picks.map(p=>({t:'gq',q:p[0],o:p[1],a:p[2]})),{
-    exit:()=>go('home'),
+    exit:()=>go(S.level===null?'home':'me'),
     done:(right)=>{
-      S.level=right<=3?0:right<=7?1:2;save();
-      resultScreen('مستواك: '+LV[S.level],['أجبت صح على '+right+' من '+picks.length,'جهّزنا لك الدروس المناسبة.'],'ابدأ التعلّم',()=>go('home'));
+      const proposed=right<=3?0:right<=7?1:2;
+      const lower=S.level!==null&&proposed<S.level;
+      if(!lower||confirm('نتيجة الاختبار أقل من مستواك الحالي: '+LV[proposed]+'. لو وافقت، دروس المستويات الأعلى هتتقفل تاني. تغيّر مستواك؟')){
+        S.level=proposed;save();
+      }
+      resultScreen('مستواك: '+LV[S.level],['أجبت صح على '+right+' من '+picks.length,lower&&S.level!==proposed?'مستواك ما اتغيّرش.':'جهّزنا لك الدروس المناسبة.'],'ابدأ التعلّم',()=>go('home'));
     }});
 }
 
@@ -2128,19 +2158,19 @@ function build(it){
   return{title:'أكمل الجملة',big:w.ex.replace(new RegExp(esc(w.en),'i'),'_____'),sub:w.exAr,opts:shuffle([w.en,...others('en')]),correct:w.en,optDir:'ltr'};
 }
 function runQuiz(items,cb){
-  const q=items.slice();let i=0,right=0;const total=items.length;
+  const q=items.map((item,id)=>({item,id,retry:false}));let i=0;const score=sessionScore(),total=items.length;
   function step(){
-    if(i>=q.length)return cb.done(right,total);
-    const it=q[i],b=build(it);let locked=false,inp=null;
+    if(i>=q.length)return cb.done(score.count(),total);
+    const attempt=q[i],it=attempt.item,b=build(it);let locked=false,inp=null;
     const fb=h('div',{class:'fb'});
     const nextBtn=h('button',{class:'btn',onclick:()=>{i++;step();}},'متابعة');
     nextBtn.hidden=true;
     function finish(ok){
       if(locked)return;locked=true;
-      if(!it.retry){
-        if(ok)right++;
+      if(ok)score.accept(attempt.id);
+      if(!attempt.retry){
         if(it.w&&cb.result){cb.result(it.w,ok);save();}
-        if(!ok&&it.w)q.push({...it,retry:true});
+        if(!ok&&it.w&&cb.retry)q.push({...attempt,retry:true});
       }
       fb.className='fb show '+(ok?'ok':'bad');
       fb.replaceChildren(...[h('b',{},ok?'صح، أحسنت':'الإجابة الصحيحة:'),
@@ -2168,7 +2198,7 @@ function runQuiz(items,cb){
       :h('div',{class:'big',dir:b.bigDir||'ltr'},b.big);
     mount(h('div',{class:'quiz'},
       h('div',{class:'qtop'},h('button',{class:'x',onclick:cb.exit||(()=>go('practice'))},'إنهاء'),
-        h('div',{class:'bar'},h('i',{style:'width:'+Math.min(100,i/q.length*100)+'%'}))),
+        h('div',{class:'bar'},h('i',{style:'width:'+Math.min(100,(i+1)/q.length*100)+'%'}))),
       h('p',{class:'qt'},b.title),
       h('div',{class:'center'},b.em?h('img',{class:'wordpic',src:b.em,alt:''}):null,big,b.audio&&TTS?h('button',{class:'speak',onclick:()=>sayOrWarn(b.audio)},'استمع'):null,
         b.sub?h('p',{class:'mute'},b.sub):null),
