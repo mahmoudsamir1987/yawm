@@ -131,9 +131,10 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .wfeat div{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600}
 .wfeat .ic{color:var(--ok)}
 
-.chatwrap{display:flex;flex-direction:column;min-height:calc(100vh - 40px)}
+.chatwrap{display:flex;flex-direction:column;min-height:100vh;margin-bottom:-104px}
 .chatwrap .msgs{flex:1;align-content:start;padding-bottom:8px}
-.composer{display:flex;gap:8px;align-items:center;padding-top:10px;position:sticky;bottom:70px;background:var(--bg)}
+.composer{display:flex;gap:8px;align-items:center;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));position:sticky;bottom:0;background:var(--bg)}
+.msg.assistant .spk.inline{font-size:13px;white-space:nowrap;vertical-align:baseline;display:inline;margin-inline-start:6px}
 .card input{width:100%;font:inherit;font-size:16px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .composer input{flex:1;font:inherit;font-size:16px;padding:13px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
 .wordpic{width:84px;height:84px;object-fit:contain;display:block;margin:2px auto 8px}
@@ -843,7 +844,9 @@ function welcome(){
 }
 function home(){
   if(S.level===null)return mount(welcome(),false);
-  const rec=UNITS.find(u=>!S.done[u.id]&&u.lv>=S.level)||UNITS.find(u=>!S.done[u.id]);
+  const lastU=S.lastLesson?UNITS.find(x=>x.id===S.lastLesson):null;
+  const rec=(lastU&&!S.done[lastU.id])?lastU:(UNITS.find(u=>!S.done[u.id]&&u.lv>=S.level)||UNITS.find(u=>!S.done[u.id])||lastU);
+  const at=rec?Math.max(0,Math.min((S.pos&&S.pos[rec.id])||0,rec.w.length-1)):0;
   const due=dueWords().length;
   const goal=60,xp=todayXp(),pct=Math.min(100,Math.round(xp/goal*100));
   const parts=[topbar(),
@@ -854,11 +857,11 @@ function home(){
   if(rec)parts.push(h('div',{class:'sec'},h('b',{},'كمّل من حيث ما وقفت')));
   if(rec)parts.push(h('div',{class:'cont'},
       ico('book'),
-      h('div',{class:'ct'},h('b',{},rec.t),h('span',{dir:'ltr'},rec.w.length+' كلمات · '+rec.w[0][0])),
-      h('button',{class:'go',onclick:()=>learn(rec,0)},'كمّل')));
+      h('div',{class:'ct'},h('b',{},rec.t),h('span',{dir:'ltr'},arN(rec.w.length,'كلمة','كلمات')+' · '+rec.w[at][0])),
+      h('button',{class:'go',onclick:()=>learn(rec,at)},'كمّل')));
   if(due)parts.push(h('button',{class:'cont',onclick:()=>go('review')},
       ico('repeat'),
-      h('div',{class:'ct'},h('b',{},'مراجعة اليوم'),h('span',{},due+' كلمة مستنية تراجعها')),
+      h('div',{class:'ct'},h('b',{},'مراجعة اليوم'),h('span',{},arN(due,'كلمة','كلمات')+' مستنية تراجعها')),
       h('span',{class:'go'},'راجع')));
   parts.push(h('button',{class:'cont',onclick:()=>go('learn')},
       ico('book'),
@@ -900,6 +903,9 @@ function learnTab(){
 }
 
 const cntTxt=(d,n)=>n===0?'—':(n===1?d+' مكتمل':d+' من '+n);
+/* جمع عربي: 3-10 جمع، وغيره مفرد (1 كلمة، 2 كلمة، 3 كلمات، 11 كلمة) */
+function arPlural(n,one,many){n=Math.abs(Number(n)||0);return (n>=3&&n<=10)?many:one;}
+function arN(n,one,many){return n+' '+arPlural(n,one,many);}
 const lvOrder=()=>{const c=S.level===null?0:S.level;const out=[c];[0,1,2].forEach(l=>{if(l!==c)out.push(l);});return out;};
 function subBar(title){
   return h('div',{class:'hd'},
@@ -924,7 +930,7 @@ function unitsScreen(){
       const u=x.u,isDone=!!S.done[u.id],locked=u.lv>S.level;
       return h('button',{class:'node '+(isDone?'done':locked?'off':'on'),onclick:locked?()=>lockedToast():()=>learn(u,0)},
         h('span',{class:'dot',html:isDone?SVG.check:(locked?SVG.lock:String(x.i+1))}),
-        h('div',{},h('span',{class:'t'},u.t),h('span',{class:'s'},u.w.length+' كلمات · '+LV[u.lv])),
+        h('div',{},h('span',{class:'t'},u.t),h('span',{class:'s'},arN(u.w.length,'كلمة','كلمات')+' · '+LV[u.lv])),
         h('span',{class:'go'+(isDone?' ghost2':''),style:locked?'display:none':''},isDone?'راجع':'ابدأ'));
     })));
   });
@@ -950,9 +956,9 @@ function wordsScreen(){
   }
   const guides=UNITS.filter(u=>u.g);
   if(guides.length){
-    parts.push(h('div',{class:'sec'},h('b',{},'كلمات الوحدات'),h('span',{},guides.length+' وحدة')));
+    parts.push(h('div',{class:'sec'},h('b',{},'كلمات الوحدات'),h('span',{},arN(guides.length,'وحدة','وحدات'))));
     parts.push(...guides.map(u=>h('button',{class:'row',onclick:()=>unitGuide(u)},
-      h('div',{},h('b',{},u.t),h('span',{},(UEXTRA[u.id]||[]).length?(UEXTRA[u.id].length+' كلمة إضافية'):'شرح الدرس')),
+      h('div',{},h('b',{},u.t),h('span',{},(UEXTRA[u.id]||[]).length?(arN(UEXTRA[u.id].length,'كلمة إضافية','كلمات إضافية')):'شرح الدرس')),
       h('span',{class:'tag'+(S.done[u.id]?' done':'')},'شرح'))));
   }
   mount(h('div',{},...parts));
@@ -977,7 +983,7 @@ function practiceTab(){
       h('span',{class:'go'},'ابدأ')));
   parts.push(h('button',{class:'cont',onclick:()=>go('review')},
       ico('repeat'),
-      h('div',{class:'ct'},h('b',{},'مراجعة اليوم'),h('span',{},due?due+' كلمة مستنية تراجعها':'مفيش كلمات مستنية')),
+      h('div',{class:'ct'},h('b',{},'مراجعة اليوم'),h('span',{},due?arN(due,'كلمة','كلمات')+' مستنية تراجعها':'مفيش كلمات مستنية')),
       h('span',{class:'go'},'راجع')));
   mount(h('div',{},...parts));
 }
@@ -986,6 +992,8 @@ function meTab(){ progress(); }
 
 /* ---------- الدرس: عرض الكلمات ثم الأسئلة ---------- */
 function learn(u,i){
+  /* بنحفظ مكان الوقوف عشان «كمّل من حيث ما وقفت» يرجع لنفس الكلمة */
+  if(!S.pos||typeof S.pos!=='object')S.pos={};S.pos[u.id]=i;S.lastLesson=u.id;save();
   const w={en:u.w[i][0],ar:u.w[i][1],ex:u.w[i][2],exAr:u.w[i][3]};
   const last=i===u.w.length-1;
   mount(h('div',{class:'quiz'},
@@ -1009,12 +1017,19 @@ function makeItems(words,per,types){
 }
 function startLesson(u){
   const words=ALL.filter(w=>w.u===u.id&&!w.extra);
+  /* الكلمة تتقدم صندوق واحد بس في الجلسة، مهما كان لها كذا تمرين */
+  const seen={};
   runQuiz(makeItems(words,3,['mc','listen','type','fill']),{
-    result:record,
+    result:(w,ok)=>{if(seen[w.en])return;seen[w.en]=1;record(w,ok);},
     exit:()=>go('units'),
     done:(right,total)=>{
-      const gain=10+right*3;const pass=total>0&&right/Math.max(1,total)>=0.7;addXp(gain);if(pass){S.done[u.id]=true;S.doneSig[u.id]=lessonSig(u.id);}touchDay();save();
-      resultScreen(pass?'أحسنت!':'كمّل شوية',[pass?'أجبت صح على '+right+' من '+total:'محتاج 70% عشان الدرس يتحسب. جاوبت '+right+' من '+total,'حصلت على '+gain+' نقطة'],pass?'العودة للرئيسية':'أعد الدرس',()=>pass?go('home'):learn(u,0),pass);
+      const pass=total>0&&right/Math.max(1,total)>=0.7;
+      /* النقط بتتحسب مرة واحدة بس: أول مرة الدرس يتعدى */
+      const first=!S.done[u.id];const gain=first?(10+right*3):0;if(gain)addXp(gain);
+      if(pass){S.done[u.id]=true;S.doneSig[u.id]=lessonSig(u.id);}touchDay();save();
+      const lines=[pass?'أجبت صح على '+right+' من '+total:'محتاج 70% عشان الدرس يتحسب. جاوبت '+right+' من '+total];
+      if(gain)lines.push('حصلت على '+arN(gain,'نقطة','نقاط'));
+      resultScreen(pass?'أحسنت!':'كمّل شوية',lines,pass?'العودة للرئيسية':'أعد الدرس',()=>pass?go('home'):learn(u,0),pass);
     }});
 }
 
@@ -1170,8 +1185,11 @@ function grammar(g,extra){
     body,
     h('button',{class:'btn',onclick:()=>runQuiz(g.q.map((p,qi)=>({t:'gq',q:p[0],o:p[1],a:p[2],tr:(QTR[g.id]||[])[qi]})),{
       exit:()=>grammar(g,extra),
-      done:(r,t)=>{const gain=8+r*3;addXp(gain);if(t>0&&r/Math.max(1,t)>=0.7){S.done[g.id]=true;S.doneSig[g.id]=lessonSig(g.id);}touchDay();save();
-        const ps=r/Math.max(1,t)>=0.7;resultScreen(ps?'أحسنت!':'كمّل شوية',[ps?'أجبت صح على '+r+' من '+t:'محتاج 70% عشان الدرس يتحسب. جاوبت '+r+' من '+t,'حصلت على '+gain+' نقطة'],ps?'رجوع':'أعد الدرس',()=>ps?go('home'):grammar(g),ps);}})},'ابدأ التمارين ('+g.q.length+' سؤال)')),false);
+      done:(r,t)=>{const first=!S.done[g.id];const gain=first?(8+r*3):0;if(gain)addXp(gain);
+        if(t>0&&r/Math.max(1,t)>=0.7){S.done[g.id]=true;S.doneSig[g.id]=lessonSig(g.id);}touchDay();save();
+        const ps=r/Math.max(1,t)>=0.7;const lines=[ps?'أجبت صح على '+r+' من '+t:'محتاج 70% عشان الدرس يتحسب. جاوبت '+r+' من '+t];
+        if(gain)lines.push('حصلت على '+arN(gain,'نقطة','نقاط'));
+        resultScreen(ps?'أحسنت!':'كمّل شوية',lines,ps?'رجوع':'أعد الدرس',()=>ps?go('home'):grammar(g),ps);}})},'ابدأ التمارين ('+arN(g.q.length,'سؤال','أسئلة')+')')),false);
 }
 
 
@@ -1465,6 +1483,8 @@ function diagnose(){
 }
 
 function settings(){
+  /* بنرجع للتاب اللي الإعدادات اتفتحت منه */
+  const from=tab;
   const inp=h('input',{type:'text',dir:'ltr',placeholder:'AIza...',value:GKEY});
   const st=h('p',{class:'hint'},GKEY?'المفتاح محفوظ على الجهاز.':'مفيش مفتاح لسه.');
   const save=()=>{
@@ -1495,7 +1515,7 @@ function settings(){
     st.textContent=out.join(' · ');
   };
   mount(h('div',{class:'gap'},
-    h('div',{class:'hd'},h('div',{class:'l'},'الإعدادات'),h('button',{class:'x',onclick:()=>go('progress')},ico('back'))),
+    h('div',{class:'hd'},h('div',{class:'l'},'الإعدادات'),h('button',{class:'x',onclick:()=>go(from)},ico('back'))),
     h('div',{class:'card gap'},
       h('b',{},'مفتاح الذكاء'),
       h('p',{class:'hint'},'جيبه من aistudio.google.com/apikey وبيتخزن على تليفونك بس. لو مسحت التطبيق بيروح معاه.'),
@@ -1573,6 +1593,8 @@ function parseReply(raw){
   return {text:a,ar:ar,fix:f,why:w,pron:pr};
 }
 let CS={scen:'rest',msgs:[]};
+/* تاريخ كل سيناريو لوحده، عشان التبديل ما يمسحش الكلام */
+const CSH={};
 
 function listen(onText,onErr){
   if(!SR){onErr&&onErr('unsupported');return;}
@@ -1600,7 +1622,7 @@ function chat(){
   const mic=h('button',{class:'mic',html:SVG.mic});
   const send=h('button',{class:'send',html:SVG.send});
   const status=h('p',{class:'hint'},'اتكلم إنجليزي أو اكتب. هرد عليك بالإنجليزي وأصححلك غلطك.');
-  const scn=h('div',{class:'scn'},SCEN.map(x=>h('button',{class:'chip'+(x.id===CS.scen?' on':''),onclick:()=>{CS={scen:x.id,msgs:[]};chat();}},x.t)));
+  const scn=h('div',{class:'scn'},SCEN.map(x=>h('button',{class:'chip'+(x.id===CS.scen?' on':''),onclick:()=>{if(x.id===CS.scen)return;CSH[CS.scen]=CS.msgs;CS={scen:x.id,msgs:(CSH[x.id]||[]).slice()};chat();}},x.t)));
   function node(m){
     if(m.role==='user'){
       const out=[h('div',{class:'msg user',dir:'auto'},m.text)];
@@ -1611,8 +1633,9 @@ function chat(){
         m.pron?h('p',{class:'hint',dir:'rtl'},'🔈 النطق: '+m.pron):''));
       return out;
     }
-    const parts=[h('div',{class:'msg assistant',dir:'ltr'},m.text,
-      h('button',{class:'speak',style:'margin-top:6px',onclick:()=>say(m.text)},'🔊 اسمع'))];
+    const parts=[h('div',{class:'msg assistant',dir:'ltr'},
+      h('span',{class:'mtxt'},m.text),
+      h('button',{class:'spk inline',onclick:()=>say(m.text)},'🔊 اسمع'))];
     if(m.ar)parts.push(h('p',{class:'hint',dir:'rtl',style:'text-align:right;margin:2px 6px 8px'},m.ar));
     return parts;
   }
@@ -1674,7 +1697,7 @@ function chat(){
       recTick=setInterval(function(){
         if(!recording)return;
         const sec=Math.floor((Date.now()-recStart)/1000);
-        status.textContent='بسمعك... '+sec+' ثانية — دوس تانى لما تخلص';
+        status.textContent='بسمعك... '+arN(sec,'ثانية','ثواني')+' — دوس تانى لما تخلص';
       },500);
       if(recTimer)clearTimeout(recTimer);
       recTimer=setTimeout(function(){if(recording)mic.click();},15000);
@@ -1705,8 +1728,8 @@ function chat(){
   mount(h('div',{class:'chatwrap'},
     h('div',{class:'hd'},h('div',{class:'l'},'المحادثة'),h('button',{class:'x',onclick:()=>go('practice')},ico('back'))),
     scn,box,
-    h('div',{class:'composer'},mic,inp,send),
-    status),false);
+    status,
+    h('div',{class:'composer'},mic,inp,send)),false);
   draw();
   say(CS.msgs[CS.msgs.length-1].text).then(function(ok){
     if(!ok)status.textContent='الصوت مش شغال: '+(LASTERR||'مفيش صوت إنجليزي متاح')+' — دوس «🔊 اسمع» تانى، أو الإعدادات ← افحص الصوت بالتفصيل';
@@ -1723,7 +1746,7 @@ function speakDrill(){
       h('p',{class:'hint'},'تدريب النطق بيسمعك. افتح التطبيق من Chrome على أندرويد.'))),false);
   const words=shuffle(ALL).slice(0,10);let i=0,score=0;
   function step(){
-    if(i>=words.length)return resultScreen('خلصت التدريب',['نطقك صح في '+score+' من '+words.length+' كلمة'],'العودة',()=>go('home'));
+    if(i>=words.length)return resultScreen('خلصت التدريب',['نطقك صح في '+score+' من '+arN(words.length,'كلمة','كلمات')],'العودة',()=>go('home'));
     const w=words[i];
     const heard=h('p',{class:'hint'},''),verdict=h('div',{class:'verdict'},'');
     const next=h('button',{class:'btn ghost',onclick:()=>{i++;step();}},'اللي بعده');next.hidden=true;
@@ -1756,7 +1779,7 @@ function startDrill(){return GKEY?speakDrillAI():speakDrill();}
 function speakDrillAI(){
   const words=shuffle(ALL).slice(0,8);let i=0,ok=0;
   function step(){
-    if(i>=words.length)return resultScreen('خلصت التدريب',['نطقك صح في '+ok+' من '+words.length+' كلمة'],'العودة',()=>go('home'));
+    if(i>=words.length)return resultScreen('خلصت التدريب',['نطقك صح في '+ok+' من '+arN(words.length,'كلمة','كلمات')],'العودة',()=>go('home'));
     const w=words[i];
     const heard=h('p',{class:'hint'},'');
     const tip=h('div',{class:'verdict'},'');
@@ -1908,6 +1931,28 @@ function strictMatch(target,heard){
   while(i>0){bad.push(t[i-1]);i--;}
   return{ok:dp[n][m]===0,bad:bad.reverse()};
 }
+/* مقارنة كل كلمة غلط بالكلمة اللي اتسمعت فعلاً، بدل ما نصدّر المقارنة لموديل */
+function alignWords(target,heard,bad){
+  const nm=function(w){return String(w).toLowerCase().replace(/[^a-z']/g,'');};
+  const hw=String(heard||'').split(/\s+/).map(function(w){return w.replace(/[^A-Za-z']/g,'');}).filter(Boolean);
+  return (bad||[]).map(function(w){
+    const t=nm(w);let best='',bd=99;
+    hw.forEach(function(x){const d=lev(nm(x),t);if(d<bd){bd=d;best=x;}});
+    const lim=Math.max(2,Math.round(t.length*0.5));
+    return {word:w,said:(bd<=lim?best:'')};
+  });
+}
+function showTips(tip,target,heard,bad){
+  const pairs=alignWords(target,heard,bad);
+  if(!pairs.length)return;
+  tip.replaceChildren(h('span',{},'الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.'),
+    ...pairs.map(function(a){
+      return h('p',{class:'hint',style:'margin:6px 0 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap'},
+        h('button',{class:'spk',onclick:function(){say(a.word);}},'🔊'),
+        h('span',{dir:'ltr',class:'lat',style:'font-weight:800'},a.word),
+        h('span',{},a.said?('· قلت «'+a.said+'» والصح «'+a.word+'»'):'· الكلمة دي مسمعتهاش'));
+    }));
+}
 async function readTips(target,heard,bad){
   const sys='You are an English pronunciation coach for an Egyptian Arabic speaker. Answer only in Egyptian Arabic.';
   const p='Target sentence: "'+target+'"\nWhat they actually said: "'+heard+'"\nWords they got wrong: '+bad.join(', ')+
@@ -1979,13 +2024,7 @@ function readDrill(){
             tip.className='verdict bad';
             tip.textContent='الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.';
             showFix(true);
-            try{
-              const tt=await readTips(target,hd,bad);
-              const lines=tt.split('||').map(function(x){return x.trim();}).filter(Boolean);
-              if(lines.length)tip.textContent='الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.\n'+lines.join('\n');
-            }catch(e2){
-              tip.textContent='الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.\nالكلمات دي محتاجة تتظبط: '+bad.join(', ');
-            }
+            showTips(tip,target,hd,bad);
           }
           next.hidden=false;
           rec.dataset.busy='';rec.textContent='اقرا الجملة';
@@ -2009,8 +2048,8 @@ function readDrill(){
         if(mm.ok&&!modelBad.length){good++;tip.className='verdict ok';tip.textContent='نطقك صح ✓';showFix(false);}
         else{
           tip.className='verdict bad';
-          const lines=((tm&&tm[1])||'').split('||').map(x=>x.trim()).filter(Boolean);
-          tip.textContent='الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.'+(lines.length?'\n'+lines.join('\n'):'');
+          tip.textContent='الجملة مش مظبوطة. اسمع الجملة الصح وجرّب تاني.';
+          showTips(tip,target,hd,bad);
           showFix(true);
         }
         next.hidden=false;
@@ -2037,13 +2076,13 @@ function reviewTab(){
     h('p',{class:'mute'},'كلماتك محفوظة. أكمل درسا جديدا وستظهر هنا كلماتك في موعد مراجعتها.'),
     h('button',{class:'btn',onclick:()=>go('home')},'إلى الدروس'))));
   const batch=shuffle(due).slice(0,10);
-  mount(h('div',{},topbar(),h('div',{class:'card center gap'},h('div',{class:'big'},due.length+' كلمة للمراجعة'),
-    h('p',{class:'mute'},'سنراجع '+batch.length+' كلمات الآن.'),
+  mount(h('div',{},topbar(),h('div',{class:'card center gap'},h('div',{class:'big'},arN(due.length,'كلمة','كلمات')+' للمراجعة'),
+    h('p',{class:'mute'},'سنراجع '+arN(batch.length,'كلمة','كلمات')+' الآن.'),
     h('button',{class:'btn',onclick:()=>runQuiz(makeItems(batch,1,['mc','listen','type']),{
       result:record,
       exit:()=>go('review'),
       done:(right,total)=>{const gain=5+right*2;addXp(gain);touchDay();save();
-        resultScreen('انتهت المراجعة',['صح '+right+' من '+total,'حصلت على '+gain+' نقطة'],'العودة',()=>go('home'));}})},'ابدأ المراجعة'))));
+        resultScreen('انتهت المراجعة',['صح '+right+' من '+total,'حصلت على '+arN(gain,'نقطة','نقاط')],'العودة',()=>go('home'));}})},'ابدأ المراجعة'))));
 }
 
 /* ---------- تقدمي ---------- */
@@ -2059,10 +2098,10 @@ function progress(){
       h('p',{class:'mute'},'كلمات تعلمتها: '+learned+' من '+ALL.length),
       h('div',{class:'prog'},h('i',{style:'width:'+(learned/ALL.length*100)+'%'}))),
     h('div',{class:'stats'},
-      h('div',{class:'stat'},h('b',{},shownStreak()),'أيام متتالية'),
-      h('div',{class:'stat'},h('b',{},S.xp),'نقطة'),
-      h('div',{class:'stat'},h('b',{},mastered),'كلمات متقنة'),
-      h('div',{class:'stat'},h('b',{},Object.keys(S.done).filter(k=>k[0]==='u').length),'وحدات مكتملة')),
+      h('div',{class:'stat'},h('b',{},shownStreak()),arPlural(shownStreak(),'يوم متتالي','أيام متتالية')),
+      h('div',{class:'stat'},h('b',{},S.xp),arPlural(S.xp,'نقطة','نقاط')),
+      h('div',{class:'stat'},h('b',{},mastered),arPlural(mastered,'كلمة متقنة','كلمات متقنة')),
+      h('div',{class:'stat'},h('b',{},Object.keys(S.done).filter(k=>k[0]==='u').length),arPlural(Object.keys(S.done).filter(k=>k[0]==='u').length,'وحدة مكتملة','وحدات مكتملة'))),
     h('button',{class:'btn ghost',onclick:placement},'أعد اختبار المستوى'),
     h('button',{class:'btn ghost',onclick:()=>{const t=JSON.stringify(S);try{navigator.clipboard.writeText(t);alert('اتنسخ. احفظه في مكان آمن.');}catch(e){prompt('انسخ النص ده واحفظه:',t);}}},'نسخ نسخة احتياطية'),
     h('button',{class:'btn ghost',onclick:()=>{const t=prompt('الصق النسخة الاحتياطية هنا:');if(!t)return;try{const o=JSON.parse(t);if(o&&typeof o==='object'){S=Object.assign(def(),o);reconcileDone();save();go('progress');return;}}catch(e){}alert('النص غير صالح.');}},'استعادة من نسخة'),btn));
