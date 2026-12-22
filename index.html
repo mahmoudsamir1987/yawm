@@ -630,6 +630,19 @@ function trySay(text){
     }catch(e){resolve(false);}
   });
 }
+async function groqTTS(text){
+  if(!GQKEY)return '';
+  const t=String(text||'').trim().slice(0,200);
+  if(!t)return '';
+  try{
+    const r=await fetchT(GQ+'audio/speech',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+GQKEY},
+      body:JSON.stringify({model:'canopylabs/orpheus-v1-english',input:t,voice:'troy',response_format:'wav'})},25000);
+    if(!r.ok){let m='';try{const j=await r.json();m=(j&&j.error&&j.error.message)||'';}catch(e){}LASTERR='groq-tts: '+(m||('HTTP '+r.status));return '';}
+    const b=await r.blob();
+    if(!b||b.size<1000){LASTERR='groq-tts: empty';return '';}
+    return URL.createObjectURL(b);
+  }catch(e){LASTERR='groq-tts: '+(e.message||'');return '';}
+}
 function onlineTTS(text){
   try{
     return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q='+encodeURIComponent(String(text).slice(0,190));
@@ -655,18 +668,25 @@ async function speak(text){
   const ok=await trySay(text);
   if(ok)return true;
   if(AUD[text]){playUrl(AUD[text]);return true;}
+  if(GQKEY){
+    const gu=await groqTTS(text);
+    if(gu){AUD[text]=gu;playUrl(gu);return true;}
+  }
   const ou=onlineTTS(text);
   if(ou){const good=await tryAudio(ou);if(good){AUD[text]=ou;return true;}}
   const url=await gemTTS(text);
   if(url){AUD[text]=url;playUrl(url);return true;}
   if(!TTS_WARNED){
     TTS_WARNED=true;
-    if(!GKEY)alert('جهازك مفيهوش صوت إنجليزي، والتطبيق محتاج مفتاح عشان يقرا بنفسه.\n\nحط المفتاح من الإعدادات، أو نزّل صوت إنجليزي من: الإعدادات ← النظام ← تحويل النص لكلام ← Google ← نزّل الإنجليزية.');
+    const why=LASTERR?('\n\nالتفاصيل: '+LASTERR):'';
+    alert(GQKEY
+      ?('مش قادر أشغّل الصوت دلوقتي. اتأكد إن النت شغال، أو افتح الإعدادات ← «جرب الصوت».'+why)
+      :('جهازك مفيهوش صوت إنجليزي، والتطبيق محتاج مفتاح عشان يقرا بنفسه.\n\nحط مفتاح Groq من الإعدادات.'+why));
   }
   return false;
 }
 function say(t){speak(t);return true;}
-function sayOrWarn(t){say(t);setTimeout(()=>{try{if(!speechSynthesis.speaking&&!speechWarned){speechWarned=true;alert('مفيش صوت إنجليزي متاح على الجهاز.\nنزّل صوت إنجليزي من إعدادات النظام (لغة وإدخال ← إخراج تحويل النص لكلام)، أو افتح التطبيق من Chrome.');}}catch(e){}},700);}
+function sayOrWarn(t){speak(t);}
 
 /* ---------- الحفظ ---------- */
 const KEY='yawm_v1';
