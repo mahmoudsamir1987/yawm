@@ -131,7 +131,7 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .composer{display:flex;gap:8px;align-items:center;padding-top:10px;position:sticky;bottom:70px;background:var(--bg)}
 .card input{width:100%;font:inherit;font-size:16px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .composer input{flex:1;font:inherit;font-size:16px;padding:13px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
-.mic{width:52px;height:52px;border-radius:16px;background:var(--pri);color:var(--pri-ink);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px -10px var(--pri)}
+.mic{width:66px;height:66px;border-radius:22px;background:var(--pri);color:var(--pri-ink);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px -10px var(--pri)}
 .mic.on{background:var(--bad);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.55}}
 .send{border-radius:16px;padding:14px 16px;background:var(--soft);color:var(--ink);font-weight:800;flex:none}
@@ -1987,35 +1987,38 @@ function settings(){
 
 const SYSPROMPT='You are a friendly English conversation partner for an Egyptian Arabic speaker who is learning English. '
 +'Speak simple English at A2-B1 level. '
-+'You must answer ONLY in this exact format, three lines, nothing else:\n'
++'You must answer ONLY in this exact format, five lines, nothing else:\n'
 +'SAY: <your English reply, under 25 words, always ending with one short question>\n'
++'SAYAR: <the Egyptian Arabic translation of exactly what you said in SAY>\n'
 +'FIX: <if the learner made any grammar, word-choice or word-order mistake, or wrote in Arabic, write the full corrected English sentence they should have said; if their sentence was already correct write exactly OK>\n'
 +'WHY: <if you wrote a correction, one short sentence in Egyptian Arabic explaining what was wrong; otherwise leave this line empty>\n'
++'PRON: <if a word the learner used looks like a mishearing of the English word they meant, for example they wrote dag when they meant dog, write that word; otherwise write OK>\n'
 +'Never use Arabic inside SAY or FIX. Never explain anything inside SAY.';
 
 const SCEN=[
- {id:'free',t:'كلام حر',hi:'Hey! Good to see you. How was your day?'},
- {id:'rest',t:'مطعم',hi:'Good evening! Welcome to our restaurant. What would you like to order?'},
- {id:'cafe',t:'كافيه',hi:'Hi there! What can I get you to drink?'},
- {id:'shop',t:'محل هدوم',hi:'Hello! Can I help you find something, or are you just looking?'},
- {id:'air',t:'مطار',hi:'Hello! Welcome to check-in. Can I see your passport, please?'},
- {id:'hotel',t:'فندق',hi:'Good afternoon, welcome. Do you have a reservation with us?'},
- {id:'taxi',t:'تاكسي',hi:'Where are you heading today?'},
- {id:'job',t:'مقابلة عمل',hi:'Thanks for coming in today. Tell me a little about yourself.'},
- {id:'doctor',t:'دكتور',hi:'Hello, come in and have a seat. What seems to be the problem?'},
- {id:'bank',t:'بنك',hi:'Good morning. How can I help you today?'},
- {id:'phone',t:'مكالمة',hi:'Hello? Who is this, please?'},
- {id:'small',t:'تعارف',hi:'Hi! I do not think we have met. What is your name?'},
- {id:'direc',t:'سؤال عن الطريق',hi:'You look a little lost. Are you looking for somewhere?'},
- {id:'work',t:'زميل شغل',hi:'Morning! Did you get the email I sent you yesterday?'}
+ {id:'free',t:'كلام حر',hi:'Hey! Good to see you. How was your day?',hiAr:'أهلاً! حلو أشوفك. يومك كان عامل إيه؟'},
+ {id:'rest',t:'مطعم',hi:'Good evening! Welcome to our restaurant. What would you like to order?',hiAr:'مساء الخير! أهلاً بيك في المطعم. تحب تطلب إيه؟'},
+ {id:'cafe',t:'كافيه',hi:'Hi there! What can I get you to drink?',hiAr:'أهلاً بيك! أشربك إيه؟'},
+ {id:'shop',t:'محل هدوم',hi:'Hello! Can I help you find something, or are you just looking?',hiAr:'أهلاً! أساعدك تلاقي حاجة، ولا بتتفرج بس؟'},
+ {id:'air',t:'مطار',hi:'Hello! Welcome to check-in. Can I see your passport, please?',hiAr:'أهلاً! أهلاً بيك في الكاونتر. ممكن أشوف الباسبور؟'},
+ {id:'hotel',t:'فندق',hi:'Good afternoon, welcome. Do you have a reservation with us?',hiAr:'مساء الخير، أهلاً بيك. عندك حجز معانا؟'},
+ {id:'taxi',t:'تاكسي',hi:'Where are you heading today?',hiAr:'رايح فين النهاردة؟'},
+ {id:'job',t:'مقابلة عمل',hi:'Thanks for coming in today. Tell me a little about yourself.',hiAr:'شكراً إنك جيت النهاردة. احكيلي شوية عن نفسك.'},
+ {id:'doctor',t:'دكتور',hi:'Hello, come in and have a seat. What seems to be the problem?',hiAr:'أهلاً، اتفضل اقعد. إيه اللي تعبان فيه؟'},
+ {id:'bank',t:'بنك',hi:'Good morning. How can I help you today?',hiAr:'صباح الخير. أساعدك في إيه؟'},
+ {id:'phone',t:'مكالمة',hi:'Hello? Who is this, please?',hiAr:'ألو؟ مين معايا؟'},
+ {id:'small',t:'تعارف',hi:'Hi! I do not think we have met. What is your name?',hiAr:'أهلاً! أظننا متقابلناش قبل كده. اسمك إيه؟'},
+ {id:'direc',t:'سؤال عن الطريق',hi:'You look a little lost. Are you looking for somewhere?',hiAr:'شكلك تايه شوية. بتدور على حاجة؟'},
+ {id:'work',t:'زميل شغل',hi:'Morning! Did you get the email I sent you yesterday?',hiAr:'صباح الخير! وصلتك الإيميل اللي بعتّه امبارح؟'}
 ];
 function parseReply(raw){
-  const pick=function(k){const re=new RegExp(k+'\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:SAY|FIX|WHY)\\s*:|$)','i');const m=re.exec(raw);return m?m[1].trim():'';};
-  let a=pick('SAY'),f=pick('FIX'),w=pick('WHY');
+  const pick=function(k){const re=new RegExp(k+'\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:SAYAR|SAY|FIX|WHY|PRON)\\s*:|$)','i');const m=re.exec(raw);return m?m[1].trim():'';};
+  let a=pick('SAY'),ar=pick('SAYAR'),f=pick('FIX'),w=pick('WHY'),pr=pick('PRON');
   if(!a)a=String(raw||'').trim();
   if(!f||/^ok\.?$/i.test(f))f='';
   if(!f)w='';
-  return {text:a,fix:f,why:w};
+  if(!pr||/^ok\.?$/i.test(pr))pr='';
+  return {text:a,ar:ar,fix:f,why:w,pron:pr};
 }
 let CS={scen:'rest',msgs:[]};
 
@@ -2052,11 +2055,14 @@ function chat(){
       if(m.fix)out.push(h('div',{class:'fixbox'},
         h('b',{},'✍️ الصح: '),h('span',{dir:'ltr'},m.fix),
         TTS?h('button',{class:'spk',onclick:()=>say(m.fix)},'🔊'):null,
-        m.why?h('p',{class:'hint'},m.why):''));
+        m.why?h('p',{class:'hint'},m.why):'',
+        m.pron?h('p',{class:'hint',dir:'rtl'},'🔈 النطق: '+m.pron):''));
       return out;
     }
-    return [h('div',{class:'msg assistant',dir:'auto'},m.text,
-      h('button',{class:'spk',onclick:()=>say(m.text)},'🔊'))];
+    const parts=[h('div',{class:'msg assistant',dir:'ltr'},m.text,
+      TTS?h('button',{class:'spk',onclick:()=>say(m.text)},'🔊'):null)];
+    if(m.ar)parts.push(h('p',{class:'hint',dir:'rtl',style:'text-align:right;margin:2px 6px 8px'},m.ar));
+    return parts;
   }
   function draw(){box.replaceChildren.apply(box,[].concat.apply([],CS.msgs.map(node)));}
   async function sendText(t){
@@ -2071,9 +2077,10 @@ function chat(){
       const hist=CS.msgs.slice(0,-2).slice(-10).map(m=>({role:m.role,text:m.text}));
       const raw=await gem(t,SYSPROMPT,hist);
       const p=parseReply(raw);
-      ph.text=p.text;
+      ph.text=p.text;ph.ar=p.ar;ph.pron=p.pron;
       const u=CS.msgs[CS.msgs.length-2];
       if(u&&u.role==='user'&&p.fix){u.fix=p.fix;u.why=p.why;}
+      if(u&&u.role==='user'&&p.pron)u.pron=p.pron;
       clearTimeout(guard);
       draw();say(p.fix?(p.text+' … '+p.fix):p.text);
     }catch(e){
@@ -2138,7 +2145,7 @@ function chat(){
   });
   if(!CS.msgs.length){
     const hi=SCEN.find(x=>x.id===CS.scen).hi;
-    CS.msgs.push({role:'model',text:hi});
+    CS.msgs.push({role:'model',text:hi,ar:(SCEN.find(x=>x.id===CS.scen)||{}).hiAr});
   }
   mount(h('div',{class:'chatwrap'},
     h('div',{class:'hd'},h('div',{class:'l'},'المحادثة'),h('button',{class:'x',onclick:()=>go('home')},ico('back'))),
