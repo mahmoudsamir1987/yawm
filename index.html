@@ -53,6 +53,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-of
 .node.done .dot{background:var(--okbg);color:var(--ok)}
 .node.on .dot{background:var(--pri);color:#fff}
 .node.off{opacity:.55}
+.row.off{opacity:.5}
+.row.off .lk{color:var(--mute);display:flex;align-items:center}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#111827;color:#fff;font-size:13.5px;font-weight:700;padding:11px 18px;border-radius:14px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:88%;text-align:center}
 .node .t{display:block;font-weight:800;font-size:15.5px}
 .node .s{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
 .node .go{margin-inline-start:auto}
@@ -808,27 +811,40 @@ function home(){
   mount(h('div',{},...parts));
 }
 
+function lockedToast(){
+  try{
+    var t=document.createElement('div');t.className='toast';
+    t.textContent='الجزء ده هيفتح لما تخلّص اللي قبله';
+    document.body.appendChild(t);
+    setTimeout(function(){try{t.remove();}catch(e){}},2600);
+  }catch(e){}
+}
 function learnTab(){
   if(S.level===null)return mount(welcome(),false);
-  const doneUnits=UNITS.filter(u=>S.done[u.id]).length;
+  const availUnits=UNITS.filter(u=>u.lv<=S.level);
+  const doneUnits=availUnits.filter(u=>S.done[u.id]).length;
   const parts=[topbar(),
-    h('div',{class:'sec'},h('b',{},'الوحدات'),h('span',{},doneUnits+' من '+UNITS.length)),
+    h('div',{class:'sec'},h('b',{},'الوحدات'),h('span',{},doneUnits+' من '+availUnits.length)),
     h('div',{class:'path'},UNITS.map((u,i)=>{
       const done=!!S.done[u.id],locked=u.lv>S.level;
-      return h('button',{class:'node '+(done?'done':locked?'off':'on'),onclick:locked?null:()=>learn(u,0)},
+      return h('button',{class:'node '+(done?'done':locked?'off':'on'),onclick:locked?()=>lockedToast():()=>learn(u,0)},
         h('span',{class:'dot',html:done?SVG.check:(locked?SVG.lock:String(i+1))}),
         h('div',{},h('span',{class:'t'},u.t),h('span',{class:'s'},u.w.length+' كلمات · '+LV[u.lv])),
         h('span',{class:'go'+(done?' ghost2':''),style:locked?'display:none':''},done?'راجع':'ابدأ'));
     }))];
   const GGR=GLESSONS.filter(g=>g.track!=='vocab'), GVO=GLESSONS.filter(g=>g.track==='vocab');
-  const rowOf=g=>h('button',{class:'row',onclick:()=>grammar(g)},
-    h('div',{},h('b',{},g.tAr),g.t===g.tAr?null:h('span',{dir:'ltr'},g.t)),
-    h('span',{class:'tag'+(S.done[g.id]?' done':'')},S.done[g.id]?'تمت':'ابدأ'));
-  parts.push(h('div',{class:'sec'},h('b',{},'القواعد'),h('span',{},GGR.filter(g=>S.done[g.id]).length+' من '+GGR.length)));
-  parts.push(...GGR.filter(g=>g.lv<=S.level).map(rowOf));
+  const rowOf=g=>{
+    const locked=g.lv>S.level;
+    return h('button',{class:'row'+(locked?' off':''),onclick:locked?()=>lockedToast():()=>grammar(g)},
+      h('div',{},h('b',{},g.tAr),g.t===g.tAr?null:h('span',{dir:'ltr'},g.t)),
+      locked?h('span',{class:'lk',html:SVG.lock}):h('span',{class:'tag'+(S.done[g.id]?' done':'')},S.done[g.id]?'تمت':'ابدأ'));
+  };
+  const avail=g=>g.lv<=S.level;
+  parts.push(h('div',{class:'sec'},h('b',{},'القواعد'),h('span',{},GGR.filter(g=>avail(g)&&S.done[g.id]).length+' من '+GGR.filter(avail).length)));
+  parts.push(...GGR.map(rowOf));
   if(GVO.length){
-    parts.push(h('div',{class:'sec'},h('b',{},'المفردات'),h('span',{},GVO.filter(g=>S.done[g.id]).length+' من '+GVO.length)));
-    parts.push(...GVO.filter(g=>g.lv<=S.level).map(rowOf));
+    parts.push(h('div',{class:'sec'},h('b',{},'المفردات'),h('span',{},GVO.filter(g=>avail(g)&&S.done[g.id]).length+' من '+GVO.filter(avail).length)));
+    parts.push(...GVO.map(rowOf));
   }
   mount(h('div',{},...parts));
 }
