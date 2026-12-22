@@ -21,7 +21,8 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 [hidden]{display:none!important}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;line-height:1.6;font-size:16px}
-#app{max-width:560px;margin:0 auto;padding:0 20px 104px}
+html,body{max-width:100%;overflow-x:hidden}
+#app{width:100%;max-width:560px;margin:0 auto;padding:0 20px 104px;box-sizing:border-box;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .ic{display:inline-flex;align-items:center;justify-content:center}
@@ -85,8 +86,8 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .opt{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:15px;font-size:18px;font-weight:700;text-align:center;box-shadow:var(--sh)}
 .opt.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
 .opt.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
-.typed{display:grid;gap:10px;margin-top:16px}
-.typed input{font:inherit;font-size:19px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.typed{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:16px}
+.typed input{font:inherit;font-size:19px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left;width:100%;min-width:0;box-sizing:border-box}
 .typed input.ok{border-color:var(--ok);background:var(--okbg)}
 .typed input.bad{border-color:var(--bad);background:var(--badbg)}
 .fb{display:none;border-radius:16px;padding:14px 16px;margin:16px 0 10px}
@@ -102,6 +103,7 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .prog i{display:block;height:100%;background:var(--pri)}
 .res{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-height:calc(100vh - 40px);justify-content:center}
 .res .ring{width:104px;height:104px;border-radius:50%;background:var(--okbg);color:var(--ok);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.res.fail .ring{background:var(--badbg);color:var(--bad)}
 .res .btn{margin-top:20px}
 .scn{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chip.on{background:var(--pri);color:var(--pri-ink)}
 .msgs{display:grid;gap:8px;margin-bottom:12px}
@@ -745,7 +747,8 @@ function go(t){
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===lit));
 }
 nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t);});
-const SVG={"home": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 11l8-7 8 7v9H4z\"/></svg>", "book": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13\"/></svg>", "chat": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5h16v11H9l-5 4z\"/></svg>", "chart": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 20V10M12 20V4M19 20v-7\"/></svg>", "flame": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3c3 4 5 6 5 9a5 5 0 1 1-10 0c0-2 1-3.5 2-5 1 2 2 2 3 2 0-2-1-4 0-6z\"/></svg>", "bolt": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 3L5 14h6l-1 7 8-11h-6z\"/></svg>", "repeat": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9a5 5 0 0 1 5-5h7l-2-2M20 15a5 5 0 0 1-5 5H8l2 2\"/></svg>", "check": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13l4 4L19 7\"/></svg>", "checkBig": "<svg width=\"52\" height=\"52\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13l4 4L19 7\"/></svg>", "lock": "<svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3\"/></svg>", "mic": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3\"/></svg>", "send": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 4L3 11l7 3 3 7z\"/></svg>", "gear": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"1.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.8\"/><circle cx=\"19\" cy=\"12\" r=\"1.8\"/></svg>", "back": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg>"};
+const SVG={"home": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 11l8-7 8 7v9H4z\"/></svg>", "book": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13\"/></svg>", "chat": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5h16v11H9l-5 4z\"/></svg>", "chart": "<svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 20V10M12 20V4M19 20v-7\"/></svg>", "flame": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3c3 4 5 6 5 9a5 5 0 1 1-10 0c0-2 1-3.5 2-5 1 2 2 2 3 2 0-2-1-4 0-6z\"/></svg>", "bolt": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 3L5 14h6l-1 7 8-11h-6z\"/></svg>", "repeat": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9a5 5 0 0 1 5-5h7l-2-2M20 15a5 5 0 0 1-5 5H8l2 2\"/></svg>", "check": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13l4 4L19 7\"/></svg>", "retryBig": "<svg width=\"52\" height=\"52\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12a8 8 0 1 1 2.6 5.9\"/><path d=\"M4 19v-5h5\"/></svg>",
+ "checkBig": "<svg width=\"52\" height=\"52\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13l4 4L19 7\"/></svg>", "lock": "<svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3\"/></svg>", "mic": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3\"/></svg>", "send": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 4L3 11l7 3 3 7z\"/></svg>", "gear": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"1.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.8\"/><circle cx=\"19\" cy=\"12\" r=\"1.8\"/></svg>", "back": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg>"};
 const ico=n=>h('span',{class:'ic',html:SVG[n]});
 
 function topbar(){
@@ -757,9 +760,10 @@ function topbar(){
       h('button',{class:'chip',onclick:()=>settings()},ico('gear'))));
 }
 
-function resultScreen(title,lines,btnText,onBtn){
-  mount(h('div',{class:'res'},
-    h('div',{class:'ring',html:SVG.checkBig}),
+function resultScreen(title,lines,btnText,onBtn,ok){
+  if(ok===undefined)ok=true;
+  mount(h('div',{class:'res'+(ok?'':' fail')},
+    h('div',{class:'ring',html:ok?SVG.checkBig:SVG.retryBig}),
     h('div',{class:'big'},title),
     ...lines.map(l=>h('p',{class:'mute'},l)),
     h('button',{class:'btn',onclick:onBtn},btnText)),false);
@@ -814,7 +818,7 @@ function home(){
 function lockedToast(){
   try{
     var t=document.createElement('div');t.className='toast';
-    t.textContent='الجزء ده هيفتح لما تخلّص اللي قبله';
+    t.textContent='ده لمستوى أعلى. اعمل اختبار المستوى من «أنا» عشان تفتحه';
     document.body.appendChild(t);
     setTimeout(function(){try{t.remove();}catch(e){}},2600);
   }catch(e){}
@@ -903,7 +907,7 @@ function startLesson(u){
     result:record,
     done:(right,total)=>{
       const gain=10+right*3;const pass=right/Math.max(1,total)>=0.7;addXp(gain);if(pass)S.done[u.id]=true;touchDay();save();
-      resultScreen(pass?'أحسنت!':'كمّل شوية',[pass?'أجبت صح على '+right+' من '+total:'محتاج 70% عشان الدرس يتحسب. جاوبت '+right+' من '+total,'حصلت على '+gain+' نقطة'],pass?'العودة للرئيسية':'أعد الدرس',()=>pass?go('home'):learn(u,0));
+      resultScreen(pass?'أحسنت!':'كمّل شوية',[pass?'أجبت صح على '+right+' من '+total:'محتاج 70% عشان الدرس يتحسب. جاوبت '+right+' من '+total,'حصلت على '+gain+' نقطة'],pass?'العودة للرئيسية':'أعد الدرس',()=>pass?go('home'):learn(u,0),pass);
     }});
 }
 
@@ -1733,7 +1737,7 @@ function grammar(g){
     body,
     h('button',{class:'btn',onclick:()=>runQuiz(g.q.map((p,qi)=>({t:'gq',q:p[0],o:p[1],a:p[2],tr:(QTR[g.id]||[])[qi]})),{
       done:(r,t)=>{const gain=8+r*3;addXp(gain);if(r/Math.max(1,t)>=0.7)S.done[g.id]=true;touchDay();save();
-        resultScreen('أحسنت!',['صح '+r+' من '+t,'حصلت على '+gain+' نقطة'],'رجوع',()=>go('home'));}})},'ابدأ التمارين ('+g.q.length+' سؤال)')),false);
+        const ps=r/Math.max(1,t)>=0.7;resultScreen(ps?'أحسنت!':'كمّل شوية',[ps?'أجبت صح على '+r+' من '+t:'محتاج 70% عشان الدرس يتحسب. جاوبت '+r+' من '+t,'حصلت على '+gain+' نقطة'],ps?'رجوع':'أعد الدرس',()=>ps?go('home'):grammar(g),ps);}})},'ابدأ التمارين ('+g.q.length+' سؤال)')),false);
 }
 
 
@@ -2455,7 +2459,7 @@ async function readTips(target,heard,bad){
 
 /* ---------- اقراها صح: نطق الجمل ---------- */
 function readDrill(){
-  if(!GKEY){
+  if(!GKEY&&!GQKEY){
     return mount(h('div',{class:'gap'},
       h('div',{class:'hd'},h('div',{class:'l'},'اقراها صح'),h('button',{class:'x',onclick:()=>go('home')},ico('back'))),
       h('div',{class:'card center gap'},
@@ -2579,7 +2583,7 @@ function progress(){
       h('div',{class:'stat'},h('b',{},shownStreak()),'أيام متتالية'),
       h('div',{class:'stat'},h('b',{},S.xp),'نقطة'),
       h('div',{class:'stat'},h('b',{},mastered),'كلمات متقنة'),
-      h('div',{class:'stat'},h('b',{},Object.keys(S.done).length),'وحدات مكتملة')),
+      h('div',{class:'stat'},h('b',{},Object.keys(S.done).filter(k=>k[0]==='u').length),'وحدات مكتملة')),
     h('button',{class:'btn ghost',onclick:placement},'أعد اختبار المستوى'),
     h('button',{class:'btn ghost',onclick:()=>{const t=JSON.stringify(S);try{navigator.clipboard.writeText(t);alert('اتنسخ. احفظه في مكان آمن.');}catch(e){prompt('انسخ النص ده واحفظه:',t);}}},'نسخ نسخة احتياطية'),
     h('button',{class:'btn ghost',onclick:()=>{const t=prompt('الصق النسخة الاحتياطية هنا:');if(!t)return;try{const o=JSON.parse(t);if(o&&typeof o==='object'){S=Object.assign(def(),o);save();go('progress');return;}}catch(e){}alert('النص غير صالح.');}},'استعادة من نسخة'),btn));
