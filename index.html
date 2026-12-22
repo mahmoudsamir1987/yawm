@@ -564,8 +564,9 @@ function playUrl(url){
   try{
     if(AUDIO_EL){try{AUDIO_EL.pause();}catch(e){}}
     AUDIO_EL=new Audio(url);
-    AUDIO_EL.play().catch(function(){});
-  }catch(e){}
+    const pr=AUDIO_EL.play();
+    if(pr&&pr.catch)pr.catch(function(e){LASTERR='play: '+((e&&e.name)||'');});
+  }catch(e){LASTERR='play: '+(e.message||'');}
 }
 function b64ToBytes(b){
   const bin=atob(b),n=bin.length,out=new Uint8Array(n);
@@ -656,11 +657,27 @@ function tryAudio(url){
       const fin=function(v){if(!done){done=true;res(v);}};
       a.onerror=function(){fin(false);};
       const p=a.play();
-      if(p&&p.then)p.then(function(){fin(true);}).catch(function(){fin(false);});
+      if(p&&p.then)p.then(function(){fin(true);}).catch(function(e){LASTERR='audio: '+((e&&e.name)||'');fin(false);});
       else fin(true);
-      setTimeout(function(){fin(true);},3000);
+      setTimeout(function(){fin(false);},6000);
     }catch(e){res(false);}
   });
+}
+async function voiceDiag(){
+  const out=[];
+  out.push('صوت الجهاز: '+(TTS?'متاح في المتصفح':'مش متاح'));
+  let vs=[];try{vs=speechSynthesis.getVoices()||[];}catch(e){}
+  const en=vs.filter(v=>/^en/i.test(v.lang));
+  out.push('أصوات مثبتة: '+vs.length+' — إنجليزي: '+en.length);
+  const said=await trySay('Hello');
+  out.push('قرأ بصوت الجهاز: '+(said?'أيوه ✓':'لأ ✗'));
+  if(GQKEY){
+    const u=await groqTTS('Hello. This is a test of the voice.');
+    if(u){out.push('صوت Groq: شغال ✓');try{URL.revokeObjectURL(u);}catch(e){}}
+    else out.push('صوت Groq: فشل ✗ — '+(LASTERR||'بدون تفاصيل'));
+  }else out.push('صوت Groq: مفيش مفتاح Groq');
+  out.push('مفتاح جوجل: '+(GKEY?'موجود':'مش موجود'));
+  return out.join('\n');
 }
 async function speak(text){
   text=String(text||'').trim();
@@ -831,6 +848,20 @@ function startLesson(u){
 
 /* ---------- دروس القواعد المشروحة (عربي + إنجليزي) ---------- */
 const GLESSONS=[
+{id:"g0",lv:0,t:"Subject + Verb + Object",tAr:"بناء الجملة: فاعل + فعل + مفعول",
+ar:["أهم حاجة في الإنجليزي مش عدد الكلمات اللي تعرفها، هي الترتيب. الإنجليزي بيحب ترتيب ثابت ومفيش لف ودوران: الفاعل الأول، بعده الفعل، بعده المفعول. العربي مرن: تقدر تقول (أكلت التفاحة) أو (التفاحة أكلتها)، لكن الإنجليزي مش مرن كده.",
+"الشكل الأساسي: الفاعل + الفعل + المفعول. زي: I eat apples. She reads a book. They play football. الفاعل هو اللي بيعمل، والفعل هو اللي بيعمله، والمفعول هو اللي بيحصل له.",
+"الجملة الخبرية بتخبر بحاجة وبتخلص بنقطة. I drink coffee every morning. He works in a bank. لو مفيش مفعول عادي، الجملة بتقف عند الفعل: She sleeps early.",
+"الجملة الاستفهامية نوعين. سؤال جوابه أيوه أو لأ: بنقدّم الفعل المساعد على الفاعل — Do you drink coffee? Are you tired? وسؤال بأداة استفهام: الأداة الأول، بعدها المساعد، بعدها الفاعل، بعدها الفعل — Where do you live? What does she want? Why are you late?",
+"أشهر غلطة: ترتيب العربي. (أنا بحب القهوة) تطلع I coffee love ودي غلط. الصح I love coffee. والغلطة التانية: السؤال من غير مساعد — You speak English? الصح Do you speak English?"],
+en:["The most important thing in English is not how many words you know, it is the order. English keeps a fixed order: subject first, then the verb, then the object. Arabic is flexible - you can say (I ate the apple) or (the apple, I ate it) - but English is not.",
+"The basic shape is subject + verb + object: I eat apples. She reads a book. They play football. The subject does the action, the verb is the action, and the object receives it.",
+"A statement tells you something and ends with a full stop: I drink coffee every morning. He works in a bank. When there is no object, the sentence simply stops at the verb: She sleeps early.",
+"There are two kinds of question. A yes-or-no question moves the helper verb in front of the subject: Do you drink coffee? Are you tired? A question with a question word puts the word first, then the helper, then the subject, then the verb: Where do you live? What does she want? Why are you late?",
+"The most common mistake is carrying over the Arabic order. (I love coffee) becomes I coffee love, which is wrong; it should be I love coffee. The second mistake is asking without a helper: You speak English? should be Do you speak English?"],
+ex:[{en:"I read a book every night.",ar:"بقرا كتاب كل ليلة."},{en:"She drinks tea in the morning.",ar:"هي بتشرب شاي الصبح."},{en:"They play football on Friday.",ar:"هما بيلعبوا كورة يوم الجمعة."},{en:"Do you speak English?",ar:"إنت بتتكلم إنجليزي؟"},{en:"Where does he work?",ar:"هو بيشتغل فين؟"}],
+mistakes:[{w:"I coffee love.",r:"I love coffee.",why:"الترتيب في الإنجليزي فاعل + فعل + مفعول، مش زي العربي."},{w:"You speak English?",r:"Do you speak English?",why:"السؤال في المضارع البسيط محتاج Do في الأول."},{w:"Where you live?",r:"Where do you live?",why:"بعد أداة الاستفهام لازم الفعل المساعد قبل الفاعل."}],
+q:[["I ___ coffee every morning.",["drink","drinks","drinking"],0],["She ___ a book.",["reads","read","reading"],0],["___ you speak English?",["Do","Are","Is"],0],["Where ___ he work?",["does","do","is"],0],["They ___ football on Friday.",["play","plays","playing"],0],["___ she a teacher?",["Is","Does","Do"],0],["What ___ you want?",["do","does","are"],0],["He ___ in a bank.",["works","work","working"],0],["___ are you late?",["Why","What","Who"],0],["I ___ apples.",["eat","eats","eating"],0]]},
 {id:"g1",lv:0,t:"am / is / are",tAr:"فعل be: am / is / are",
 ar:["فعل be هو أول حاجة لازم تعرفها في الإنجليزي. معناه ببساطة (يكون)، وبيتصرّف على حسب الفاعل: مع I بنقول am، ومع he و she و it بنقول is، ومع you و we و they بنقول are.",
 "الشكل: الفاعل + am / is / are + باقي الجملة. زي: I am a student. She is a teacher. They are friends. وبنستخدمه مع الاسم والصفة والمكان: I am tired. He is in the office.",
@@ -1641,11 +1672,19 @@ function settings(){
     h('div',{class:'card gap'},
       h('b',{},'الصوت'),
       h('p',{class:'hint'},'اضغط جرب الصوت. لو مسمعتش حاجة، التطبيق هيقرا بالذكاء بدل صوت الجهاز.'),
-      (function(){const b=h('button',{class:'btn ghost',onclick:async()=>{b.textContent='بجرب...';const ok=await speak('Hello! This is how English will sound in the app.');b.textContent=ok?'الصوت شغال ✓':'مش شغال';}},'جرب الصوت');return b;})()),
+      (function(){const o=h('p',{class:'hint'},'');
+        const b=h('button',{class:'btn ghost',onclick:async()=>{
+          b.textContent='بجرب...';o.textContent='';
+          try{const ok=await speak('Hello! This is how English will sound in the app.');o.textContent='النتيجة: '+(ok?'الصوت شغال ✓':'مفيش صوت ✗');}
+          catch(e){o.textContent='خطأ: '+(e.message||'');}
+          b.textContent='جرب الصوت';
+        }},'جرب الصوت');
+        const d=h('button',{class:'btn ghost',onclick:async()=>{o.textContent='بفحص...';o.textContent=await voiceDiag();}},'افحص الصوت بالتفصيل');
+        return h('div',{class:'gap'},b,d,o);})(),
       h('button',{class:'btn ghost',onclick:()=>diagnose()},'فحص (لو فيه مشكلة)'),
     h('div',{class:'card gap'},
       h('b',{},'الميكروفون'),
-      h('p',{class:'hint'},SR?'مدعوم في المتصفح ده ✓':'المتصفح ده مش بيدعم الميكروفون. افتح التطبيق من Chrome على أندرويد.'))));
+      h('p',{class:'hint'},SR?'مدعوم في المتصفح ده ✓':'المتصفح ده مش بيدعم الميكروفون. افتح التطبيق من Chrome على أندرويد.')))));
 }
 
 const SYSPROMPT='You are a friendly English conversation partner for an Egyptian Arabic speaker who is learning English. '
