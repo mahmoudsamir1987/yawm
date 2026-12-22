@@ -736,11 +736,48 @@ function sayOrWarn(t){speak(t);}
 
 /* ---------- الحفظ ---------- */
 const KEY='yawm_v1';
-const def=()=>({level:null,xp:0,streak:0,last:0,todayXp:0,todayDay:0,words:{},done:{}});
+const def=()=>({level:null,xp:0,streak:0,last:0,todayXp:0,todayDay:0,words:{},done:{},doneSig:{}});
 const ALIAS={g1:'g101',g2:'g112',g4:'g102',g5:'g107',g7:'g105',g8:'g109',g11:'g104',g12:'g103',g13:'g103',g14:'g110',g15:'g111'};
-function load(){try{const r=localStorage.getItem(KEY);if(r){const s=Object.assign(def(),JSON.parse(r));if(s.done)for(const k in ALIAS){if(s.done[k]&&!s.done[ALIAS[k]])s.done[ALIAS[k]]=true;}return s;}}catch(e){}return def();}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const s=Object.assign(def(),JSON.parse(r));if(!s.done||typeof s.done!=='object')s.done={};if(!s.doneSig||typeof s.doneSig!=='object')s.doneSig={};return s;}}catch(e){}return def();}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 let S=load();
+
+/* ---------- بصمة محتوى الدرس + مراجعة الإتمام ---------- */
+/* بصمة كل درس من محتواه الحالي: عدد الأسئلة والأمثلة والأخطاء الشائعة ونص الأسئلة.
+   علامة «تمت» بتتحسب بس لما تكون متسجلة على نفس المحتوى ده. */
+function lessonSig(id){
+  if(!id)return '';
+  if(id.charAt(0)==='u'){const u=UNITS.find(x=>x.id===id);return u?('u:'+u.id+':'+u.w.length):'';}
+  const g=GLESSONS.find(x=>x.id===id)||VGUIDES[id]||null;
+  if(!g||!g.q)return '';
+  const qs=g.q.map(p=>String(p[0])).join('\u0001');
+  let h=0;for(let i=0;i<qs.length;i++)h=(h*31+qs.charCodeAt(i))>>>0;
+  return 'g:'+g.id+':'+g.q.length+':'+h.toString(36)+':'+(g.ex||[]).length+':'+(g.mistakes||[]).length;
+}
+/* بتراجع كل علامة إتمام مقابل محتوى الدرس الحالي، وبترجع عدد العلامات اللي اتغيرت.
+   مش بتمس النقط ولا الستريك ولا الكلمات. */
+function reconcileDone(){
+  let changed=0;
+  if(!S.done||typeof S.done!=='object')S.done={};
+  if(!S.doneSig||typeof S.doneSig!=='object')S.doneSig={};
+  /* 1) دروس ما قبل الدمج مابقيتش موجودة في المنهج: بنشيل علامتها القديمة بس */
+  const inherited={};
+  for(const k in ALIAS){if(S.done[k]&&S.done[ALIAS[k]])inherited[ALIAS[k]]=true;}
+  for(const k in ALIAS){if(S.done[k]){delete S.done[k];changed++;}delete S.doneSig[k];}
+  /* 2) درس مدموج ورث «تمت» من درس قديم أصغر: العلامة دي مش دليل إنه خلّص محتواه الحالي */
+  for(const id in inherited){if(S.done[id]){delete S.done[id];delete S.doneSig[id];changed++;}}
+  /* 3) أي علامة إتمام لازم تطابق بصمة محتوى الدرس الحالي */
+  for(const id in S.done){
+    if(!S.done[id])continue;
+    const sig=lessonSig(id);
+    if(!sig){delete S.done[id];delete S.doneSig[id];changed++;continue;}
+    if(id.charAt(0)==='u'){S.doneSig[id]=sig;continue;} /* وحدات الكلمات: إتمامها بيفضل مهما اتغير محتواها */
+    const was=S.doneSig[id];
+    if(was&&was!==sig){delete S.done[id];delete S.doneSig[id];changed++;continue;}
+    if(!was)S.doneSig[id]=sig; /* علامة قديمة على محتوى ما اتغيرش: بنسيبها زي ما هي */
+  }
+  return changed;
+}
 function record(w,ok){
   const o=S.words[w.en]||{box:0,due:0};
   o.box=ok?Math.min(o.box+1,5):1;
@@ -952,7 +989,7 @@ function learn(u,i){
   const w={en:u.w[i][0],ar:u.w[i][1],ex:u.w[i][2],exAr:u.w[i][3]};
   const last=i===u.w.length-1;
   mount(h('div',{class:'quiz'},
-    h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('home')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/u.w.length*100)+'%'}))),
+    h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('units')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/u.w.length*100)+'%'}))),
     h('p',{class:'qt'},'كلمة جديدة '+(i+1)+' من '+u.w.length),
     h('div',{class:'card center gap'},
       WEMOJI[w.en]?h('img',{class:'wordpic',src:WEMOJI[w.en],alt:''}):null,
@@ -974,8 +1011,9 @@ function startLesson(u){
   const words=ALL.filter(w=>w.u===u.id&&!w.extra);
   runQuiz(makeItems(words,3,['mc','listen','type','fill']),{
     result:record,
+    exit:()=>go('units'),
     done:(right,total)=>{
-      const gain=10+right*3;const pass=right/Math.max(1,total)>=0.7;addXp(gain);if(pass)S.done[u.id]=true;touchDay();save();
+      const gain=10+right*3;const pass=total>0&&right/Math.max(1,total)>=0.7;addXp(gain);if(pass){S.done[u.id]=true;S.doneSig[u.id]=lessonSig(u.id);}touchDay();save();
       resultScreen(pass?'أحسنت!':'كمّل شوية',[pass?'أجبت صح على '+right+' من '+total:'محتاج 70% عشان الدرس يتحسب. جاوبت '+right+' من '+total,'حصلت على '+gain+' نقطة'],pass?'العودة للرئيسية':'أعد الدرس',()=>pass?go('home'):learn(u,0),pass);
     }});
 }
@@ -1125,12 +1163,14 @@ function grammar(g,extra){
     ]);
   }
   sync();
+  const back=()=>go(g&&g.track==='vocab'?'words':'glist');
   mount(h('div',{class:'gap'},
-    h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('home')},'خروج'),h('div',{class:'chips'},chipAr,chipEn)),
+    h('div',{class:'qtop'},h('button',{class:'x',onclick:back},'خروج'),h('div',{class:'chips'},chipAr,chipEn)),
     h('div',{class:'card'},h('b',{style:'font-size:22px'},g.tAr),g.t===g.tAr?null:h('p',{class:'mute',dir:'ltr'},g.t)),
     body,
     h('button',{class:'btn',onclick:()=>runQuiz(g.q.map((p,qi)=>({t:'gq',q:p[0],o:p[1],a:p[2],tr:(QTR[g.id]||[])[qi]})),{
-      done:(r,t)=>{const gain=8+r*3;addXp(gain);if(r/Math.max(1,t)>=0.7)S.done[g.id]=true;touchDay();save();
+      exit:()=>grammar(g,extra),
+      done:(r,t)=>{const gain=8+r*3;addXp(gain);if(t>0&&r/Math.max(1,t)>=0.7){S.done[g.id]=true;S.doneSig[g.id]=lessonSig(g.id);}touchDay();save();
         const ps=r/Math.max(1,t)>=0.7;resultScreen(ps?'أحسنت!':'كمّل شوية',[ps?'أجبت صح على '+r+' من '+t:'محتاج 70% عشان الدرس يتحسب. جاوبت '+r+' من '+t,'حصلت على '+gain+' نقطة'],ps?'رجوع':'أعد الدرس',()=>ps?go('home'):grammar(g),ps);}})},'ابدأ التمارين ('+g.q.length+' سؤال)')),false);
 }
 
@@ -1663,7 +1703,7 @@ function chat(){
     CS.msgs.push({role:'model',text:hi,ar:(SCEN.find(x=>x.id===CS.scen)||{}).hiAr});
   }
   mount(h('div',{class:'chatwrap'},
-    h('div',{class:'hd'},h('div',{class:'l'},'المحادثة'),h('button',{class:'x',onclick:()=>go('home')},ico('back'))),
+    h('div',{class:'hd'},h('div',{class:'l'},'المحادثة'),h('button',{class:'x',onclick:()=>go('practice')},ico('back'))),
     scn,box,
     h('div',{class:'composer'},mic,inp,send),
     status),false);
@@ -1698,7 +1738,7 @@ function speakDrill(){
       },err=>{verdict.className='verdict bad';verdict.textContent=err==='no-speech'?'مسمعتش حاجة، جرّب تاني':'الميكروفون مش شغال';});
     }},'اتكلم');
     mount(h('div',{class:'quiz'},
-      h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('home')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/words.length*100)+'%'}))),
+      h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('practice')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/words.length*100)+'%'}))),
       h('p',{class:'qt'},'قول الكلمة '+(i+1)+' من '+words.length),
       h('div',{class:'card center gap'},
         h('div',{class:'big',dir:'ltr'},w.en),
@@ -1777,7 +1817,7 @@ function speakDrillAI(){
       talk.dataset.busy='';talk.textContent=old;
     }},'اتكلم');
     mount(h('div',{class:'quiz'},
-      h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('home')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/words.length*100)+'%'}))),
+      h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('practice')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/words.length*100)+'%'}))),
       h('p',{class:'qt'},'قول الكلمة '+(i+1)+' من '+words.length),
       h('div',{class:'card center gap'},
         h('div',{class:'big',dir:'ltr'},w.en),
@@ -1879,12 +1919,12 @@ async function readTips(target,heard,bad){
 function readDrill(){
   if(!GKEY&&!GQKEY){
     return mount(h('div',{class:'gap'},
-      h('div',{class:'hd'},h('div',{class:'l'},'اقراها صح'),h('button',{class:'x',onclick:()=>go('home')},ico('back'))),
+      h('div',{class:'hd'},h('div',{class:'l'},'اقراها صح'),h('button',{class:'x',onclick:()=>go('practice')},ico('back'))),
       h('div',{class:'card center gap'},
         h('div',{class:'big'},'محتاج مفتاح'),
         h('p',{class:'hint'},'الشاشة دي محتاجة مفتاح. الأفضل مفتاح Groq من console.groq.com — بيتحفظ على تليفونك ومش بيتبعت لحد.'),
         h('button',{class:'btn',onclick:()=>settings()},'افتح الإعدادات'),
-        h('button',{class:'btn ghost',onclick:()=>go('home')},'ارجع'))));
+        h('button',{class:'btn ghost',onclick:()=>go('practice')},'ارجع'))));
   }
   const list=shuffle(SENT.slice()).slice(0,6);
   let i=0,good=0;
@@ -1982,7 +2022,7 @@ function readDrill(){
     }},'اقرا الجملة');
     const listen=h('button',{class:'speak',onclick:()=>say(target)},'استمع');
     mount(h('div',{class:'quiz'},
-      h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('home')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/list.length*100)+'%'}))),
+      h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('practice')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/list.length*100)+'%'}))),
       h('p',{class:'qt'},'جملة '+(i+1)+' من '+list.length),
       h('div',{class:'card center gap'},sentEl,listen,rec,heard,tip,fixBox),
       next),false);
@@ -2001,6 +2041,7 @@ function reviewTab(){
     h('p',{class:'mute'},'سنراجع '+batch.length+' كلمات الآن.'),
     h('button',{class:'btn',onclick:()=>runQuiz(makeItems(batch,1,['mc','listen','type']),{
       result:record,
+      exit:()=>go('review'),
       done:(right,total)=>{const gain=5+right*2;addXp(gain);touchDay();save();
         resultScreen('انتهت المراجعة',['صح '+right+' من '+total,'حصلت على '+gain+' نقطة'],'العودة',()=>go('home'));}})},'ابدأ المراجعة'))));
 }
@@ -2024,7 +2065,7 @@ function progress(){
       h('div',{class:'stat'},h('b',{},Object.keys(S.done).filter(k=>k[0]==='u').length),'وحدات مكتملة')),
     h('button',{class:'btn ghost',onclick:placement},'أعد اختبار المستوى'),
     h('button',{class:'btn ghost',onclick:()=>{const t=JSON.stringify(S);try{navigator.clipboard.writeText(t);alert('اتنسخ. احفظه في مكان آمن.');}catch(e){prompt('انسخ النص ده واحفظه:',t);}}},'نسخ نسخة احتياطية'),
-    h('button',{class:'btn ghost',onclick:()=>{const t=prompt('الصق النسخة الاحتياطية هنا:');if(!t)return;try{const o=JSON.parse(t);if(o&&typeof o==='object'){S=Object.assign(def(),o);save();go('progress');return;}}catch(e){}alert('النص غير صالح.');}},'استعادة من نسخة'),btn));
+    h('button',{class:'btn ghost',onclick:()=>{const t=prompt('الصق النسخة الاحتياطية هنا:');if(!t)return;try{const o=JSON.parse(t);if(o&&typeof o==='object'){S=Object.assign(def(),o);reconcileDone();save();go('progress');return;}}catch(e){}alert('النص غير صالح.');}},'استعادة من نسخة'),btn));
 }
 
 /* ---------- اختبار المستوى ---------- */
@@ -2087,7 +2128,7 @@ function runQuiz(items,cb){
       ?(TTS?h('button',{class:'speak lg',onclick:()=>sayOrWarn(b.listen)},'استمع'):null)
       :h('div',{class:'big',dir:b.bigDir||'ltr'},b.big);
     mount(h('div',{class:'quiz'},
-      h('div',{class:'qtop'},h('button',{class:'x',onclick:cb.exit||(()=>go('home'))},'إنهاء'),
+      h('div',{class:'qtop'},h('button',{class:'x',onclick:cb.exit||(()=>go('practice'))},'إنهاء'),
         h('div',{class:'bar'},h('i',{style:'width:'+Math.min(100,i/q.length*100)+'%'}))),
       h('p',{class:'qt'},b.title),
       h('div',{class:'center'},b.em?h('img',{class:'wordpic',src:b.em,alt:''}):null,big,b.audio&&TTS?h('button',{class:'speak',onclick:()=>sayOrWarn(b.audio)},'استمع'):null,
@@ -2098,6 +2139,7 @@ function runQuiz(items,cb){
   step();
 }
 
+try{if(reconcileDone()>0)save();}catch(e){}
 go('home');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
