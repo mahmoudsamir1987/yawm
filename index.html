@@ -1063,15 +1063,15 @@ function practiceTab(){
     h('div',{class:'sec'},h('b',{},'تدرّب'))];
   parts.push(h('button',{class:'cont',onclick:()=>go('chat')},
       ico('chat'),
-      h('div',{class:'ct'},h('b',{},'المحادثة'),h('span',{},'اتكلم إنجليزي مع شريك وأنا أصححلك')),
+      h('div',{class:'ct'},h('b',{},'المحادثة'),h('span',{},'تحدّث بالإنجليزية مع شريك وسأصحح لك')),
       h('span',{class:'go'},'ابدأ')));
   parts.push(h('button',{class:'cont',onclick:()=>startDrill()},
       ico('mic'),
-      h('div',{class:'ct'},h('b',{},'تدريب النطق'),h('span',{},'اتكلم وأنا أصحّح نطقك')),
+      h('div',{class:'ct'},h('b',{},'تدريب النطق'),h('span',{},'تحدّث وسأصحح نطقك')),
       h('span',{class:'go'},'ابدأ')));
   parts.push(h('button',{class:'cont',onclick:()=>readDrill()},
       ico('book'),
-      h('div',{class:'ct'},h('b',{},'اقراها صح'),h('span',{},'اقرا جملة وأنا أصحح كلماتك')),
+      h('div',{class:'ct'},h('b',{},'اقرأها صح'),h('span',{},'اقرأ جملة وسأصحح كلماتك')),
       h('span',{class:'go'},'ابدأ')));
   parts.push(h('button',{class:'cont',onclick:()=>go('review')},
       ico('repeat'),
@@ -1832,7 +1832,7 @@ function speakDrill(){
         verdict.textContent=ok?'نطقك ممتاز ✓':s>=0.5?'قريب، لكن شدّ قليلًا':'حاول مرة أخرى، واستمع أولًا';
         next.hidden=false;
       },err=>{verdict.className='verdict bad';verdict.textContent=err==='no-speech'?'لم أسمع شيئًا، حاول مرة أخرى':'الميكروفون لا يعمل';});
-    }},'اتكلم');
+    }},'تحدّث');
     mount(h('div',{class:'quiz'},
       h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('practice')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/words.length*100)+'%'}))),
       h('p',{class:'qt'},'قول الكلمة '+(i+1)+' من '+words.length),
@@ -1860,7 +1860,7 @@ function speakDrillAI(){
     const talk=h('button',{class:'btn',onclick:async()=>{
       if(talk.dataset.busy)return;
       talk.dataset.busy='1';
-      const old='اتكلم';
+      const old='تحدّث';
       talk.textContent='أسمعك... تحدث الآن';
       tip.className='verdict';tip.textContent='';heard.textContent='';
       let wav;
@@ -1903,7 +1903,7 @@ function speakDrillAI(){
           :'لا أستطيع التحليل الآن. تأكد من المفتاح والاتصال.';
       }
       talk.dataset.busy='';talk.textContent=old;
-    }},'اتكلم');
+    }},'تحدّث');
     mount(h('div',{class:'quiz'},
       h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('practice')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/words.length*100)+'%'}))),
       h('p',{class:'qt'},'قول الكلمة '+(i+1)+' من '+words.length),
@@ -2041,11 +2041,11 @@ async function readTips(target,heard,pairs){
   });
 }
 
-/* ---------- اقراها صح: نطق الجمل ---------- */
+/* ---------- اقرأها صح: نطق الجمل ---------- */
 function readDrill(){
   if(!GKEY&&!GQKEY){
     return mount(h('div',{class:'gap'},
-      h('div',{class:'hd'},h('div',{class:'l'},'اقراها صح'),h('button',{class:'x',onclick:()=>go('practice')},ico('back'))),
+      h('div',{class:'hd'},h('div',{class:'l'},'اقرأها صح'),h('button',{class:'x',onclick:()=>go('practice')},ico('back'))),
       h('div',{class:'card center gap'},
         h('div',{class:'big'},'محتاج مفتاح'),
         h('p',{class:'hint'},'الشاشة دي محتاجة مفتاح. الأفضل مفتاح Groq من console.groq.com — يُحفظ على هاتفك ولا يُرسل إلى أحد.'),
@@ -2107,7 +2107,7 @@ function readDrill(){
       let wav;
       try{wav=await recordWav(6500);}
       catch(e){
-        rec.dataset.busy='';rec.textContent='اقرا الجملة';
+        rec.dataset.busy='';rec.textContent='اقرأ الجملة';
         tip.className='verdict bad';
         tip.textContent=(e&&e.name==='NotAllowedError')?'لازم تسمح للميكروفون من المتصفح':'التسجيل لا يعمل على هذا المتصفح';
         return;
@@ -2118,7 +2118,7 @@ function readDrill(){
           const hd=await groqSTT(wav);
           grade(String(hd||'').trim());
           next.hidden=false;
-          rec.dataset.busy='';rec.textContent='اقرا الجملة';
+          rec.dataset.busy='';rec.textContent='اقرأ الجملة';
           return;
         }catch(e0){
           LASTERR='read: '+(e0.message||'');
@@ -2131,8 +2131,8 @@ function readDrill(){
         tip.className='verdict bad';
         tip.textContent='لا أستطيع التحليل الآن. تأكد من المفتاح والاتصال.';
       }
-      rec.dataset.busy='';rec.textContent='اقرا الجملة';
-    }},'اقرا الجملة');
+      rec.dataset.busy='';rec.textContent='اقرأ الجملة';
+    }},'اقرأ الجملة');
     const listen=h('button',{class:'speak',onclick:()=>say(target)},'استمع');
     mount(h('div',{class:'quiz'},
       h('div',{class:'qtop'},h('button',{class:'x',onclick:()=>go('practice')},'خروج'),h('div',{class:'bar'},h('i',{style:'width:'+(i/list.length*100)+'%'}))),
