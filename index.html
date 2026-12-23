@@ -79,6 +79,9 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .speak.lg{width:118px;height:118px;border-radius:50%;font-size:17px;background:var(--pri);color:var(--pri-ink);margin:14px auto;display:block;box-shadow:0 10px 24px -10px var(--pri)}
 .quiz{display:flex;flex-direction:column;min-height:calc(100vh - 40px)}
 .quiz>.btn{margin-top:auto}
+/* زر المتابعة ثابت أسفل الشاشة: ما يختفي أبدا تحت لوحة التصحيح */
+.quiz>.btn.next{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:560px;margin:0 auto;z-index:30;border-radius:18px 18px 0 0;padding:15px 20px calc(15px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -12px rgba(18,19,43,0.35)}
+.quiz{padding-bottom:88px}
 .quiz .qtop{display:flex;gap:12px;align-items:center;margin:18px 0 22px}
 .x{color:var(--mute);font-weight:800;padding:4px}
 .bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
@@ -92,11 +95,21 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .typed input{font:inherit;font-size:19px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left;width:100%;min-width:0;box-sizing:border-box}
 .typed input.ok{border-color:var(--ok);background:var(--okbg)}
 .typed input.bad{border-color:var(--bad);background:var(--badbg)}
-.fb{display:none;border-radius:16px;padding:14px 16px;margin:16px 0 10px}
+.fb{display:none;border-radius:16px;padding:12px 14px;margin:12px 0 8px}
 .fb.show{display:block}
 .fb.ok{background:var(--okbg);color:var(--ok)}
 .fb.bad{background:var(--badbg);color:var(--bad)}
-.fb .ans{font-weight:800;margin-inline-start:8px}
+.fb .ans{font-weight:800;margin-inline-start:8px;unicode-bidi:isolate;direction:ltr;display:inline-block}
+.fb .badge{display:inline-block;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;margin-inline-end:8px;vertical-align:middle}
+.fb.bad .badge{background:var(--bad);color:#fff}
+.fb.ok .badge{background:var(--ok);color:#fff}
+.fb .fbrow{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.fb .ansline{display:flex;align-items:center;gap:10px;justify-content:flex-start;margin:6px 0 0;direction:ltr}
+.fb .ansline .ans{font-size:20px;font-weight:800;unicode-bidi:isolate}
+.fb .you{margin:8px 0 0;font-size:15px;color:var(--bad);font-weight:700;display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.fb .you .pick{direction:ltr;unicode-bidi:isolate;background:rgba(192,57,43,0.10);padding:2px 8px;border-radius:8px}
+.fb .why{margin:6px 0 0;font-size:14.5px;color:var(--ink);line-height:1.55;text-align:right}
+.fb .spk2{border:0;background:transparent;font-size:16px;cursor:pointer;vertical-align:middle}
 .fb .ex{margin:6px 0 0;color:var(--ink);font-size:15px;text-align:left}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center;box-shadow:var(--sh);font-size:13px;color:var(--mute);font-weight:700}
@@ -1237,7 +1250,7 @@ function grammar(g,extra,back=()=>go(g.track==='vocab'?'words':'glist')){
     h('div',{class:'qtop'},h('button',{class:'x',onclick:back},'خروج'),h('div',{class:'chips'},chipAr,chipEn)),
     h('div',{class:'card'},h('b',{style:'font-size:22px'},g.tAr),g.t===g.tAr?null:h('p',{class:'mute',dir:'ltr'},g.t)),
     body,
-    h('button',{class:'btn',onclick:()=>runQuiz(g.q.map((p,qi)=>({t:'gq',q:p[0],o:p[1],a:p[2],tr:(QTR[g.id]||[])[qi]})),{
+    h('button',{class:'btn',onclick:()=>runQuiz(g.q.map((p,qi)=>({t:'gq',q:p[0],o:p[1],a:p[2],g:g.tAr,tr:(QTR[g.id]||[])[qi]})),{
       exit:()=>grammar(g,extra,back),
       done:(r,t)=>{const ps=t>0&&r/t>=0.7;
         const gain=ps&&!S.done[g.id]?(8+r*3):0;if(gain)addXp(gain);
@@ -2199,9 +2212,45 @@ function placement(){
 }
 
 /* ---------- محرك الأسئلة ---------- */
+function arOf(en){const w=ALL.find(function(x){return x.en===en;});return w?w.ar:'';}
+function enOfAr(ar){const w=ALL.find(function(x){return x.ar===ar;});return w?w.en:'';}
+function iso(t){return '\u2068'+t+'\u2069';}
+function looksVerb(ar){const t=String(ar||'').trim();return t.length>=3&&/^[يت]/.test(t);}
+/* سبب واضح لكل إجابة خاطئة: لماذا اختياره لا يناسب، وما الصحيح */
+function reasonFor(it,b,chosen){
+  const w=it.w||{};
+  if(it.t==='gq'){
+    const full=String(it.q||'').replace(/_{2,}/,b.correct);
+    const rule=it.g?('القاعدة: '+it.g+'. '):'';
+    return rule+'الصيغة الصحيحة: '+iso(full);
+  }
+  if(it.t==='type'){
+    const near=String(chosen||'').trim().toLowerCase()===String(b.correct).toLowerCase();
+    return near?('الحروف صحيحة لكن الكتابة تحتاج ضبطًا: «'+iso(b.correct)+'».'):('الكتابة الصحيحة «'+iso(b.correct)+'»؛ وما كتبته «'+iso(chosen||'')+'» لا يطابقها.');
+  }
+  if(it.t==='mc'){
+    const other=enOfAr(chosen);
+    if(other)return '«'+chosen+'» معناها «'+iso(other)+'»، وليست معنى «'+iso(w.en)+'». معنى «'+iso(w.en)+'» هو «'+w.ar+'».';
+    return '«'+chosen+'» ليست معنى «'+iso(w.en)+'». معناها الصحيح «'+b.correct+'».';
+  }
+  if(it.t==='listen'){
+    const ca=arOf(chosen);
+    return 'الكلمة المسموعة «'+iso(w.en)+'» ومعناها «'+w.ar+'»؛ أما «'+iso(chosen)+'» فمعناها «'+(ca||'?')+'».';
+  }
+  return '«'+iso(chosen)+'» معناها «'+(arOf(chosen)||'?')+'» ولا تناسب هذه الجملة. الفراغ يحتاج «'+iso(b.correct)+'» بمعنى «'+w.ar+'».';
+}
 function build(it){
   if(it.t==='gq')return{title:'اختر الإجابة الصحيحة',big:it.q,sub:it.tr,opts:shuffle(it.o),correct:it.o[it.a],optDir:'ltr'};
-  const w=it.w,others=k=>{const pool=ALL.filter(x=>x.en!==w.en),same=pool.filter(x=>x.u===w.u);return shuffle(same.length>=3?same:pool).slice(0,3).map(x=>x[k]);};
+  const w=it.w,others=k=>{
+    /* البدائل من نفس الوحدة أولا (كلمات الدرس نفسه)، وبعدين من نفس النوع */
+    const pool=ALL.filter(x=>x.en!==w.en);
+    const sameU=pool.filter(x=>x.u===w.u);
+    const kind=x=>looksVerb(x.ar);
+    let cand=sameU.filter(x=>kind(x)===kind(w));
+    if(cand.length<3)cand=sameU;
+    if(cand.length<3)cand=pool.filter(x=>kind(x)===kind(w));
+    if(cand.length<3)cand=pool;
+    return shuffle(cand).slice(0,3).map(x=>x[k]);};
   if(it.t==='mc')return{title:'ما معنى هذه الكلمة؟',big:w.en,em:WEMOJI[w.en],audio:w.en,opts:shuffle([w.ar,...others('ar')]),correct:w.ar,optDir:'rtl'};
   if(it.t==='listen')return{title:'اسمع ثم اختر الكلمة',listen:w.en,opts:shuffle([w.en,...others('en')]),correct:w.en,optDir:'ltr'};
   if(it.t==='type')return{title:'اكتب الكلمة بالإنجليزية',big:w.ar,bigDir:'rtl',typed:true,correct:w.en};
@@ -2213,9 +2262,9 @@ function runQuiz(items,cb){
     if(i>=q.length)return cb.done(score.count(),total);
     const attempt=q[i],it=attempt.item,b=build(it);let locked=false,inp=null;
     const fb=h('div',{class:'fb'});
-    const nextBtn=h('button',{class:'btn',onclick:()=>{i++;step();}},'متابعة');
+    const nextBtn=h('button',{class:'btn next',onclick:()=>{i++;step();}},'متابعة');
     nextBtn.hidden=true;
-    function finish(ok){
+    function finish(ok,chosen){
       if(locked)return;locked=true;
       if(ok)score.accept(attempt.id);
       if(!attempt.retry){
@@ -2224,21 +2273,30 @@ function runQuiz(items,cb){
       }
       if(ok)pronounce(it.w?it.w.en:(it.t==='gq'?b.correct:''));
       fb.className='fb show '+(ok?'ok':'bad');
-      fb.replaceChildren(...[h('b',{},ok?'صح، أحسنت':'الإجابة الصحيحة:'),
-        ok?null:h('span',{class:'ans',dir:'auto'},b.correct),
-        (!ok&&b.sub)?h('p',{class:'mute',dir:'rtl'},b.sub):null,
-        it.w?h('p',{class:'ex',dir:'ltr'},it.w.ex):null].filter(x=>x!=null));
+      const sayBtn=(TTS||AUD[b.correct])?h('button',{class:'spk2',onclick:function(){say(b.correct);}},'🔊'):null;
+      fb.replaceChildren(...(ok?[
+        h('div',{class:'fbrow'},h('span',{class:'badge'},'صح'),h('b',{},'أحسنت')),
+        h('div',{class:'ansline'},h('span',{class:'ans',dir:'ltr'},b.correct),sayBtn),
+        it.w?h('p',{class:'ex',dir:'ltr'},it.w.ex):null
+      ]:[
+        h('div',{class:'fbrow'},h('span',{class:'badge'},'خطأ'),h('b',{},'الإجابة الصحيحة')),
+        h('div',{class:'ansline'},h('span',{class:'ans',dir:'ltr'},b.correct),sayBtn),
+        chosen?h('div',{class:'you'},h('span',{},it.t==='type'?'كتبت':'اخترت'),h('span',{class:'pick',dir:'ltr'},chosen)):null,
+        h('p',{class:'why',dir:'rtl'},reasonFor(it,b,chosen)),
+        it.w?h('p',{class:'ex',dir:'ltr'},it.w.ex):null
+      ]).filter(x=>x!=null));
       nextBtn.hidden=false;
+      try{fb.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
     }
     const opts=b.opts?h('div',{class:'opts'},b.opts.map(o=>h('button',{class:'opt',dir:b.optDir,onclick:e=>{
       if(locked)return;const ok=o===b.correct;
       e.currentTarget.classList.add(ok?'ok':'bad');
       if(!ok)[...opts.children].forEach(x=>{if(x.textContent===b.correct)x.classList.add('ok');});
-      finish(ok);}},o))):null;
+      finish(ok,o);}},o))):null;
     function check(){
       if(locked||!inp.value.trim())return;
       const ok=norm(inp.value)===norm(b.correct);
-      inp.disabled=true;inp.classList.add(ok?'ok':'bad');finish(ok);
+      inp.disabled=true;inp.classList.add(ok?'ok':'bad');finish(ok,inp.value.trim());
     }
     const typed=b.typed?h('div',{class:'typed'},
       inp=h('input',{type:'text',dir:'ltr',autocapitalize:'off',autocomplete:'off',spellcheck:'false',placeholder:'اكتب هنا'}),
