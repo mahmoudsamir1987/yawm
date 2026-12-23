@@ -1795,15 +1795,6 @@ function drawUI(){
     ctx.lineWidth=1.6; ctx.stroke();
     glyph(k,b);
   }
-  ctx.save();
-  ctx.font='600 10px ui-sans-serif,system-ui,sans-serif';
-  ctx.fillStyle='rgba(255,232,206,0.22)';
-  const st = P.pullT>0?'PULL':(P.hanging?'LEDGE':(P.climbT>0?'CLIMB':(P.onGround ? (P.speed>10?'RUN':'IDLE') : (P.vy<0?'RISE':'FALL'))));
-  const at = P.atk>0 ? (P.atk<T_WIND?'WIND-UP':P.atk<T_WIND+T_STRIKE?'STRIKE':'RECOVER') : '';
-  ctx.fillText((st+(at?' / '+at:'')).toUpperCase(), 14, 20);
-  ctx.fillStyle='rgba(255,232,206,0.15)';
-  ctx.fillText('SPEED '+Math.round(P.speed)+'   vy '+Math.round(P.vy), 14, 33);
-  ctx.restore();
   drawHearts();
   // objective line: Arabic, quiet, and it gets out of the way after a few seconds
   ctx.save();
