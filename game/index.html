@@ -54,7 +54,7 @@ const FR={img:"data:image/webp;base64,UklGRhgZBABXRUJQVlA4WAoAAAAQAAAA0AwAiAEAQU
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d', {alpha:false});
 const VH = 390;
-let VW = 844, S = 1, DPR = 1, VHv = VH, rotOn = false;
+let VW = 844, S = 1, DPR = 1, VHv = VH, rotOn = false, qScale = 1;
 const VW_MIN = 560;   // never squeeze the world narrower than this
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -73,7 +73,7 @@ const damp=(a,b,rate,dt)=>lerp(a,b,1-Math.exp(-rate*dt));
 function resize(){
   const cw = Math.max(280, window.innerWidth|0);
   const ch = Math.max(240, window.innerHeight|0);
-  DPR = Math.min(window.devicePixelRatio||1, 3);
+  DPR = Math.max(1, Math.min(window.devicePixelRatio||1, 2) * qScale);   // 3x costs 2.25x the pixels for no visible gain at phone size
   cv.width = Math.round(cw*DPR); cv.height = Math.round(ch*DPR);
   cv.style.width = cw+'px'; cv.style.height = ch+'px';
   S = ch/VH;
@@ -82,7 +82,7 @@ function resize(){
   VHv = ch/S;
   ctx.setTransform(DPR*S,0,0,DPR*S,0,0);
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingQuality = 'medium';
   layoutButtons();
   updateOrient();
 }
@@ -1147,15 +1147,24 @@ function drawParallax(){
     }
     ctx.restore();
   }
-  // atmosphere + vignette so the playfield reads dark against the bright plates
-  const g=ctx.createLinearGradient(0,0,0,VH);
-  g.addColorStop(0,'rgba(18,14,24,0.46)'); g.addColorStop(0.42,'rgba(22,17,24,0.16)');
-  g.addColorStop(0.78,'rgba(12,10,13,0.34)'); g.addColorStop(1,'rgba(7,6,8,0.72)');
-  ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
-  const rg=ctx.createRadialGradient(VW*0.5,VH*0.48,VH*0.30,VW*0.5,VH*0.5,VH*1.05);
-  rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(0,0,0,0.62)');
-  ctx.fillStyle=rg; ctx.fillRect(0,0,VW,VH);
+  // atmosphere + vignette, baked once per resize instead of two full-screen
+  // gradient rasters every frame
+  if(!ATMO || ATMO.w!==cv.width || ATMO.h!==cv.height){
+    ATMO=document.createElement('canvas'); ATMO.w=cv.width; ATMO.h=cv.height;
+    const c2=ATMO.getContext('2d');
+    c2.setTransform(DPR*S,0,0,DPR*S,0,0);
+    const g=c2.createLinearGradient(0,0,0,VH);
+    g.addColorStop(0,'rgba(18,14,24,0.46)'); g.addColorStop(0.42,'rgba(22,17,24,0.16)');
+    g.addColorStop(0.78,'rgba(12,10,13,0.34)'); g.addColorStop(1,'rgba(7,6,8,0.72)');
+    c2.fillStyle=g; c2.fillRect(0,0,VW,VH);
+    const rg=c2.createRadialGradient(VW*0.5,VH*0.48,VH*0.30,VW*0.5,VH*0.5,VH*1.05);
+    rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(0,0,0,0.62)');
+    c2.fillStyle=rg; c2.fillRect(0,0,VW,VH);
+  }
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+  ctx.drawImage(ATMO,0,0); ctx.restore();
 }
+let ATMO=null;
 
 /* ---------- playfield geometry ---------- */
 function hash(n){ let x=Math.sin(n*127.1)*43758.5453; return x-Math.floor(x); }
@@ -1473,9 +1482,7 @@ function drawUrn(){
   ctx.fillStyle='rgba(0,0,0,0.42)';
   ctx.beginPath(); ctx.ellipse(x,y+1,17,4.2,0,0,TAU); ctx.fill();
   ctx.translate(x+(Math.random()-0.5)*sh*5, y+(Math.random()-0.5)*sh*4);
-  ctx.filter='drop-shadow(0 0 2px rgba(0,0,0,0.9))';
   ctx.drawImage(im,-m.px,-m.h,m.w,m.h);
-  ctx.filter='none';
   // a warm glint on the crack so the player knows it is the breakable
   const gl=0.35+0.25*Math.sin(time*2.4);
   ctx.globalCompositeOperation='lighter';
@@ -1664,8 +1671,8 @@ function drawGuard(){
   // legs
   ctx.save();
   ctx.translate(0,-HIP*cr);
-  ctx.save(); ctx.rotate(far); ctx.filter='brightness(0.52) saturate(0.8)';
-  ctx.drawImage(iml,-ml.px,0,ml.w,ml.h); ctx.filter='none'; ctx.restore();
+  ctx.save(); ctx.rotate(far); ctx.globalAlpha=0.34;
+  ctx.drawImage(iml,-ml.px,0,ml.w,ml.h); ctx.restore();
   ctx.save(); ctx.rotate(sw); ctx.drawImage(iml,-ml.px,0,ml.w,ml.h); ctx.restore();
   ctx.restore();
   // upper body
@@ -1673,10 +1680,7 @@ function drawGuard(){
   ctx.translate(0,-HIP*cr+0.6);
   ctx.scale(1,cr);
   ctx.rotate(g.lean*0.5);
-  ctx.filter='drop-shadow(0 0 2.4px rgba(0,0,0,0.92))';
-  if(g.flash>0.02){
-    ctx.filter='drop-shadow(0 0 2.4px rgba(0,0,0,0.92)) brightness('+(1+1.5*g.flash)+') saturate('+(1+1.4*g.flash)+')';
-  }
+  if(g.flash>0.02){ ctx.filter='brightness('+(1+1.2*g.flash)+')'; }
   ctx.drawImage(im,-m.px,-m.h,m.w,m.h);
   ctx.filter='none';
   ctx.restore();
@@ -1755,9 +1759,7 @@ function drawHero(){
   ctx.globalAlpha = P.dead? Math.max(0,1-P.deadT*1.6) : (HUD.iframe>0 && HUD.hurt>0.02 ? (Math.sin(time*40)>0?0.45:1) : 1);
   ctx.translate(ox, oy);
   ctx.scale(P.facing,1);
-  ctx.filter='drop-shadow(0 0 2.4px rgba(0,0,0,0.92)) drop-shadow(0 0 1px rgba(0,0,0,0.7))';
   ctx.drawImage(im, f.sx,f.sy,f.sw,f.sh, -f.ax, -f.ay, f.w, f.h);
-  ctx.filter='none';
   ctx.restore();
 }
 function drawDust(){
@@ -1925,11 +1927,21 @@ function tick(dt){
     PRESS.jump=false; PRESS.attack=false; PRESS.act=false; acc-=DT; n++;
   }
 }
+/* adaptive quality: if the device cannot hold the frame rate, render fewer
+   pixels rather than dropping frames. Degrades only, never oscillates. */
+let qFrames=0, qTime=0;
+function adaptQuality(dt){
+  if(qScale<=0.6) return;
+  qFrames++; qTime+=dt;
+  if(qFrames<40) return;
+  const avg=qTime/qFrames; qFrames=0; qTime=0;
+  if(avg>0.024){ qScale=Math.max(0.6, qScale*0.78); resize(); }
+}
 function loop(ts){
   if(!last) last=ts;
   let dt=(ts-last)/1000; last=ts;
   if(dt>0.25) dt=0.25;
-  if(assetsReady && running) tick(dt);   // portrait never freezes the game
+  if(assetsReady && running){ tick(dt); adaptQuality(dt); }   // portrait never freezes the game
   render();
   requestAnimationFrame(loop);
 }
