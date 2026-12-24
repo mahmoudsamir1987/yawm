@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>يوم بيوم - تعلّم الإنجليزي</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12132B">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#12132B">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -925,8 +925,8 @@ function welcome(){
       h('p',{},'دروس قصيرة كل يوم، وقواعد مشروحة بالعربي والإنجليزي، ومراجعة ذكية تثبّت الكلمات.')),
     h('div',{class:'wfeat'},
       h('div',{},ico('check'),'قواعد ومفردات مشروحة بالعربي والإنجليزي، من المبتدئ لفوق المتوسط'),
-      h('div',{},ico('check'),'300 كلمة في 30 وحدة، بتمارين ومراجعة'),
-      h('div',{},ico('check'),'5 دقايق في اليوم تكفي')),
+      h('div',{},ico('check'),arN(ALL.length,'كلمة','كلمات')+' وتعبيرًا في '+arN(UNITS.length,'وحدة','وحدات')+' و'+arN(WFORM.length,'درس','دروس')+' مفردات، بتمارين ومراجعة'),
+      h('div',{},ico('check'),'خمس دقائق في اليوم تكفي')),
     h('button',{class:'btn',onclick:placement},'اختبر مستواك (دقيقتان)'),
     h('button',{class:'btn ghost',onclick:()=>{S.level=0;save();go('home');}},'أنا مبتدئ، ابدأ من الصفر'));
 }
@@ -2208,7 +2208,7 @@ function progress(){
     confirmReset=false;S=def();save();go('home');}},'مسح كل التقدّم');
   mount(h('div',{class:'gap'},topbar(),
     h('div',{class:'card'},h('b',{},'مستواك: '+(S.level===null?'لم يُحدد':LV[S.level])),
-      h('p',{class:'mute'},'كلمات تعلمتها: '+learned+' من '+total),
+      h('p',{class:'mute'},'كلمات الوحدات التي تعلمتها: '+learned+' من '+total),
       h('div',{class:'prog'},h('i',{style:'width:'+(learned/total*100)+'%'}))),
     h('div',{class:'stats'},
       h('div',{class:'stat'},h('b',{},shownStreak()),arPlural(shownStreak(),'يوم متتالي','أيام متتالية')),
