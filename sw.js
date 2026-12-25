@@ -1,6 +1,6 @@
 /* عامل الخدمة: يجعل التطبيق يفتح بدون إنترنت، ويجلب النسخة الجديدة أولًا كلما كان الإنترنت موجودًا.
    اسم الذاكرة يحمل بصمة البناء، فتتغير مع كل نشرة وتُحذف الذاكرة القديمة عند التنشيط. */
-const BUILD = '36524a9e70f8';
+const BUILD = 'd7ad56920a27';
 const CACHE = 'yawm-' + BUILD;
 const BASE = self.registration.scope;
 const SHELL = BASE + 'index.html';
