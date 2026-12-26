@@ -162,6 +162,75 @@ h2{font-size:17px;margin:24px 2px 10px;font-weight:800}
 .verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}
 .hint{font-size:13px;color:var(--mute);line-height:1.7}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== نطقي: خريطة الأصوات والملف ===== */
+.smgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.smt{position:relative;display:flex;flex-direction:column;gap:5px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px;box-shadow:var(--sh);text-align:start}
+.smt .dot{position:absolute;top:12px;inset-inline-end:12px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.smt .k{font-size:16.5px;font-weight:800;letter-spacing:.2px;unicode-bidi:isolate}
+.smt .n{font-size:12px;color:var(--mute);font-weight:700;line-height:1.5}
+.smt .sbar{flex:none;height:6px;border-radius:99px;background:var(--line);width:100%;overflow:hidden;margin:3px 0}
+.smt .sbar i{display:block;height:100%;border-radius:99px;background:var(--mute);transition:width .35s}
+.smt.g .sbar i{background:var(--ok)}.smt.a .sbar i{background:#F59E0B}.smt.r .sbar i{background:var(--bad)}
+.smt.g .dot{background:var(--ok)}.smt.a .dot{background:#F59E0B}.smt.r .dot{background:var(--bad)}
+.smt.g{border-color:rgba(26,143,90,.35)}.smt.a{border-color:rgba(245,158,11,.35)}.smt.r{border-color:rgba(192,57,43,.35)}
+.srow{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:11px 2px;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.sdot{width:12px;height:12px;border-radius:50%;background:var(--line);flex:none}
+.srow.g .sdot{background:var(--ok)}.srow.a .sdot{background:#F59E0B}.srow.r .sdot{background:var(--bad)}
+.snm{flex:1;min-width:0}
+.snm b{display:block;font-size:15px;unicode-bidi:isolate}
+.snm i{display:block;font-style:normal;font-size:12px;color:var(--mute);line-height:1.5}
+.srt{font-weight:800;font-size:15px;text-align:end;display:flex;flex-direction:column;flex:none}
+.srt i{font-style:normal;font-size:11px;color:var(--mute);font-weight:700}
+
+/* ===== وضع المكالمة ===== */
+.callscr{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;
+background:radial-gradient(120% 90% at 50% 0%,#232555 0%,#12132B 55%,#05060C 100%);
+color:#fff;padding:calc(env(safe-area-inset-top,0px) + 26px) 22px calc(env(safe-area-inset-bottom,0px) + 24px);
+overflow:hidden;font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}
+.callscr *{box-sizing:border-box}
+.ctop{width:100%;text-align:center;flex:none}
+.cstate{font-size:13.5px;font-weight:700;color:#B9B7E0;letter-spacing:.2px}
+.cscn{font-size:19px;font-weight:800;margin-top:5px}
+.ctime{font-size:15px;font-weight:800;color:#B9B7E0;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.cavwrap{position:relative;display:flex;align-items:center;justify-content:center;width:180px;height:180px;flex:none}
+.callscr.ring .cavwrap{margin:0;width:220px;height:220px}
+.callscr.ring .cav{width:150px;height:150px}
+.callscr.ring .cav svg{width:118px;height:118px}
+.cspacer{flex:1 1 0;min-height:10px}
+.callscr.live .cavwrap{margin:16px auto 0;width:130px;height:130px}
+.cav{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;position:relative;z-index:2}
+.callscr.live .cav{width:86px;height:86px}
+.cav svg{width:78px;height:78px}
+.callscr.live .cav svg{width:64px;height:64px}
+.cpulse{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(139,124,255,.55);animation:cpulse 1.9s ease-out infinite}
+.cpulse::after{content:'';position:absolute;inset:-20px;border-radius:50%;border:2px solid rgba(139,124,255,.25);animation:cpulse 1.9s ease-out infinite .55s}
+@keyframes cpulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.3);opacity:0}}
+.cname{font-size:25px;font-weight:800;margin-top:14px;flex:none}
+.cnum{font-size:12.5px;color:#9E9CC4;margin-top:4px;flex:none}
+.csubs{margin:12px 0 12px;width:100%;max-width:430px;text-align:center;min-height:88px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;flex:none}
+.csuben{font-size:16.5px;font-weight:700;line-height:1.5;color:#fff}
+.csubar{font-size:13.5px;color:#B9B7E0;line-height:1.6;white-space:pre-line}
+.ceq{display:flex;align-items:flex-end;gap:6px;height:34px;margin-top:auto;opacity:.45;transition:opacity .25s}
+.ceq i{width:5px;border-radius:99px;background:#8B7CFF;height:10px;transition:height .2s}
+.callscr.speaking .ceq{opacity:1}
+.callscr.speaking .ceq i{animation:ceq .9s ease-in-out infinite}
+.ceq i:nth-child(2){animation-delay:.1s}.ceq i:nth-child(3){animation-delay:.2s}.ceq i:nth-child(4){animation-delay:.3s}
+.ceq i:nth-child(5){animation-delay:.2s}.ceq i:nth-child(6){animation-delay:.1s}.ceq i:nth-child(7){animation-delay:.25s}
+@keyframes ceq{0%,100%{height:10px}50%{height:30px}}
+.csubfix{direction:ltr;font-size:13px;font-weight:700;color:#7CE3A4;line-height:1.5}
+.cbtns{display:flex;align-items:center;justify-content:center;gap:24px;width:100%;padding-top:12px;flex:none}
+.cbtn{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#fff;background:none;border:0;flex:none}
+.cbtn .cico{flex:none;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:23px;line-height:1}
+.cbtn.ans .cico{background:#22C55E;box-shadow:0 10px 24px -8px #22C55E}
+.cbtn.end .cico{background:#EF4444;box-shadow:0 10px 24px -8px #EF4444}
+.cbtn.talk .cico{flex:none;width:72px;height:72px;background:rgba(139,124,255,.95)}
+.cbtn.on .cico{outline:3px solid rgba(255,255,255,.9);outline-offset:3px}
+.cbtn.talk.on .cico{background:#22C55E;animation:pulse 1.1s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.cpulse,.cpulse::after,.cbtn.talk.on .cico{animation:none}}
+.cchg{margin-top:10px;font-size:12px;font-weight:700;color:#B9B7E0;background:rgba(255,255,255,.08);border-radius:999px;padding:6px 14px}
+
 </style>
 </head>
 <body>
@@ -2351,6 +2420,819 @@ try{if(reconcileDone()>0)save();}catch(e){}
 try{alignGuides();}catch(e){}
 go('home');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+
+<script>
+/* ================================================================
+   نطقي: تدريب النطق بمحرك التليفون نفسه + وضع المكالمة
+   ================================================================ */
+(function(){
+'use strict';
+var W=window;
+
+/* ---------------- 1) الأصوات التسعة ---------------- */
+var SND=[
+{id:'p',k:'P / B',name:'P مقابل B',sub:'pen مش ben',
+ why:'صوت الـ P مش موجود في العربي، فبنستبدله بالـ B من غير ما ناخد بالنا. الفرق بينهم حاجة واحدة: الـ B فيها اهتزاز في الزورق، والـ P مفيش.',
+ mouth:'اقفل شفتيك، وبعدين افتحهم بنفخة هوا من غير صوت من الزورق. حط صوابعك على زورقك: لازم تحس بنفخة على إيدك، ومفيش اهتزاز.',
+ tip:'اضغط شفتيك وأخرج نفخة هوا قوية، من غير صوت من الزورق.',
+ ex:[['pen','قلم'],['happy','سعيد']],
+ words:[['pen','قلم'],['pig','خنزير'],['apple','تفاحة'],['happy','سعيد'],['park','حديقة'],['spoon','معلقة'],['pencil','قلم رصاص'],['cup','كوب'],['map','خريطة'],['speak','يتكلم']]},
+{id:'v',k:'V / F',name:'V مقابل F',sub:'van مش fan',
+ why:'الـ V والـ F بيستخدموا نفس وضع الفم: الشفة السفلية تحت الأسنان العلوية. الفرق إن الـ V فيها اهتزاز في الزورق، والـ F هوا بس.',
+ mouth:'حط الشفة السفلية تحت الأسنان العلوية، وخلّي الزورق يهز وانت بتقول v.',
+ tip:'سنانك العلوية على شفتك السفلية، والزورق بيهز.',
+ ex:[['van','عربية نقل'],['seven','سبعة']],
+ words:[['van','عربية نقل'],['very','جدًا'],['seven','سبعة'],['love','حب'],['five','خمسة'],['voice','صوت'],['heavy','تقيل'],['save','ينقذ'],['visit','يزور'],['twelve','اتناشر']]},
+{id:'th_vl',k:'TH',name:'TH في think',sub:'think مش sink',
+ why:'مفيش صوت زي ده في العربي، فبنستبدله بـ S أو T. السر إن طرف لسانك لازم يبان بين سنانك.',
+ mouth:'طلّع طرف لسانك شوية بين سنانك، وانفخ هوا بين اللسان والسنان من غير صوت من الزورق.',
+ tip:'لسانك بين سنانك، وانفخ هوا. مش S ومش T.',
+ ex:[['think','يفكر'],['three','تلاتة']],
+ words:[['think','يفكر'],['three','تلاتة'],['thanks','شكرًا'],['month','شهر'],['bath','حوض'],['healthy','صحي'],['thirty','تلاتين'],['mouth','بق'],['birthday','عيد ميلاد'],['math','رياضة']]},
+{id:'th_vd',k:'TH (this)',name:'TH في this',sub:'this مش dis',
+ why:'نفس وضع اللسان بين السنان، بس الزورق بيهز. الصوت ده في this و that و the و they، وهي كلمات بتتكرر كل يوم.',
+ mouth:'نفس وضع TH: لسانك بين سنانك، بس المرة دي الزورق بيهز.',
+ tip:'لسانك بين سنانك، والزورق بيهز.',
+ ex:[['this','ده'],['mother','أم']],
+ words:[['this','ده'],['that','ده'],['they','هم'],['there','هناك'],['mother','أم'],['brother','أخ'],['weather','جو'],['together','مع بعض'],['those','دول'],['another','تاني']]},
+{id:'ng',k:'NG',name:'NG في sing',sub:'sing مش sin',
+ why:'الـ NG صوت واحد في آخر الكلمة، مش N وبعدها G. لو قلتها N بس، الكلمة بتتغير: sing تبقى sin.',
+ mouth:'ارفع مؤخرة لسانك ناحية سقف بقّك من ورا، وخلّي الصوت يخرج من الأنف.',
+ tip:'آخر الكلمة صوت واحد من الأنف، مش N ومش G.',
+ ex:[['sing','يغني'],['morning','الصبح']],
+ words:[['sing','يغني'],['ring','خاتم'],['long','طويل'],['song','أغنية'],['morning','صبح'],['running','بيجري'],['thing','حاجة'],['bring','يجيب'],['young','صغير'],['English','إنجليزي']]},
+{id:'cl',k:'ST / SP / SK',name:'حروف ورا بعض في أول الكلمة',sub:'street مش estreet',
+ why:'العربي مابيبدأش الكلمة بحرفين ساكنين ورا بعض، فبنحشر بينهم فتحة صغيرة: street تبقى estreet. الإنجليزي مابيعملهاش دي.',
+ mouth:'ابدأ بالـ s وكمّل على طول بالحرف اللي بعده من غير أي فتحة في النص.',
+ tip:'s و t ورا بعض على طول، من غير فتحة في النص.',
+ ex:[['street','شارع'],['speak','يتكلم']],
+ words:[['street','شارع'],['speak','يتكلم'],['school','مدرسة'],['small','صغير'],['spring','الربيع'],['start','يبدأ'],['blue','أزرق'],['clean','نضيف'],['glass','كوب'],['please','من فضلك']]},
+{id:'fin',k:'آخر الكلمة',name:'الحرف الساكن في آخر الكلمة',sub:'cat مش «كا»',
+ why:'العربي بيحب ينهي الكلمة بحركة، فآخر حرف ساكن بيضعف أو يختفي: cat تطلع «كا». الإنجليزي محتاج الحرف ده مسموع.',
+ mouth:'اقفل نهاية الكلمة بالحرف الساكن بوضوح، وماتضيفش حركة بعده.',
+ tip:'خلّي آخر حرف مسموع بوضوح، من غير حركة بعده.',
+ ex:[['cat','قطة'],['good','كويس']],
+ words:[['cat','قطة'],['dog','كلب'],['book','كتاب'],['want','يريد'],['good','كويس'],['help','يساعد'],['work','شغل'],['night','ليل'],['food','أكل'],['stop','يقف']]},
+{id:'ship_sheep',k:'SHIP / SHEEP',name:'ship مقابل sheep',sub:'مد قصير مقابل مد طويل',est:1,
+ why:'الفرق بينهم في طول المد: ship قصيرة وسريعة، sheep طويلة. العربي مابيفرقش بينهم بالشكل ده، فالكلمتين بيبقوا نفس الحاجة في الودن.',
+ mouth:'ship: ابتسامة بسيطة وصوت قصير. sheep: شد الفم لجنبك وطوّل الصوت.',
+ tip:'ship قصيرة، وsheep طويلة ومشدودة.',
+ ex:[['ship','سفينة'],['sheep','خروف']],
+ words:[['ship','سفينة','sheep'],['sheep','خروف','ship'],['sit','يقعد','seat'],['seat','كرسي','sit'],['fill','يملا','feel'],['feel','يحس','fill'],['live','يعيش','leave'],['leave','يسيب','live'],['cheap','رخيص','chip'],['sleep','ينام','slip']]},
+{id:'bad_bed',k:'BAD / BED',name:'bad مقابل bed',sub:'فتحة واسعة مقابل فتحة ضيقة',est:1,
+ why:'الفرق بين bad و bed في شكل الفم: bad فم مفتوح واسع، bed فم أضيق شوية. الفرق صغير جدًا في الودن.',
+ mouth:'bad: افتح بقّك واسع. bed: قرّب الفك وخلّي الفم أضيق.',
+ tip:'bad فم واسع، وbed فم أضيق.',
+ ex:[['bad','وحش'],['bed','سرير']],
+ words:[['bad','وحش','bed'],['bed','سرير','bad'],['man','راجل','men'],['men','رجالة','man'],['sad','زعلان','said'],['said','قال','sad'],['bat','خفاش','bet'],['bet','يراهن','bat'],['had','كان عنده','head'],['head','راس','had']]}
+];
+var SNDBY={};SND.forEach(function(s){SNDBY[s.id]=s;});
+
+/* ---------------- 2) محرّك المقارنة ---------------- */
+function toks(w){
+  w=String(w||'').toLowerCase().replace(/[^a-z]/g,'');
+  var out=[],i=0,n=w.length,two,three;
+  while(i<n){
+    three=w.substr(i,3);two=w.substr(i,2);
+    if(three==='tch'){out.push('tʃ');i+=3;continue;}
+    if(three==='sch'){out.push('s');out.push('k');i+=3;continue;}
+    if(two==='th'){out.push('θ');i+=2;continue;}
+    if(two==='sh'){out.push('ʃ');i+=2;continue;}
+    if(two==='ch'){out.push('tʃ');i+=2;continue;}
+    if(two==='ph'){out.push('f');i+=2;continue;}
+    if(two==='ck'){out.push('k');i+=2;continue;}
+    if(two==='ng'&&(i+2>=n||w[i+2]==='s')){out.push('ŋ');i+=2;continue;}
+    if(two==='qu'){out.push('k');out.push('w');i+=2;continue;}
+    if(w[i]==='x'){out.push('k');out.push('s');i+=1;continue;}
+    out.push(w[i]);i+=1;
+  }
+  return out;
+}
+function align(a,b){
+  var m=a.length,n=b.length,i,j,d=[],bt=[];
+  for(i=0;i<=m;i++){d.push([i]);bt.push([i?'del':'end']);}
+  for(j=1;j<=n;j++){d[0][j]=j;bt[0][j]='ins';}
+  for(i=1;i<=m;i++){
+    for(j=1;j<=n;j++){
+      var cost=a[i-1]===b[j-1]?0:1,best=d[i-1][j-1]+cost,op='sub';
+      if(d[i-1][j]+1<best){best=d[i-1][j]+1;op='del';}
+      if(d[i][j-1]+1<best){best=d[i][j-1]+1;op='ins';}
+      d[i][j]=best;bt[i][j]=op;
+    }
+  }
+  var ops=[],x=m,y=n;
+  while(x>0||y>0){
+    var o=bt[x][y];
+    if(o==='sub'){ops.push({t:a[x-1]===b[y-1]?'eq':'sub',x:a[x-1],y:b[y-1],i:x-1});x--;y--;}
+    else if(o==='del'){ops.push({t:'del',x:a[x-1],i:x-1});x--;}
+    else{ops.push({t:'ins',y:b[y-1]});y--;}
+  }
+  return ops.reverse();
+}
+var PAIR={
+'p>b':'الـ P طلعت B','b>p':'الـ B طلعت P',
+'v>f':'الـ V طلعت F','f>v':'الـ F طلعت V','v>b':'الـ V طلعت B','b>v':'الـ B طلعت V','v>w':'الـ V طلعت W','w>v':'الـ W طلعت V',
+'θ>s':'الـ TH طلعت S','s>θ':'الـ S طلعت TH','θ>t':'الـ TH طلعت T','t>θ':'الـ T طلعت TH',
+'θ>f':'الـ TH طلعت F','f>θ':'الـ F طلعت TH','θ>d':'الـ TH طلعت D','d>θ':'الـ D طلعت TH',
+'θ>z':'الـ TH طلعت Z','z>θ':'الـ Z طلعت TH','θ>v':'الـ TH طلعت V','v>θ':'الـ V طلعت TH',
+'ŋ>n':'الـ NG طلعت N','n>ŋ':'الـ N طلعت NG','ŋ>g':'الـ NG طلعت G','g>ŋ':'الـ G طلعت NG',
+'p>f':'الـ P طلعت F','f>p':'الـ F طلعت P'
+};
+var FAM={p:'p',b:'p',v:'v',f:'v',w:'v','θ':'th',ŋ:'ng'};
+function resolveSnd(tok,drill){
+  var f=FAM[tok];
+  if(!f)return drill||null;
+  if(f==='th')return (drill==='th_vl'||drill==='th_vd')?drill:'th_vl';
+  return f;
+}
+function isV(t){return t&&t.length===1&&'aeiou'.indexOf(t)>=0;}
+/* بيرجّع {ar: التفسير, snd: الصوت المسؤول} */
+function explain(target,heard,drill){
+  var a=toks(target),b=toks(heard);
+  if(!b.length)return {ar:'ماسمعتش الكلمة. قرّب الميكروفون وجرّب تاني.',snd:null};
+  var ops=align(a,b),i,o;
+  for(i=0;i<ops.length;i++){
+    o=ops[i];
+    if(o.t==='sub'&&PAIR[o.x+'>'+o.y])return {ar:PAIR[o.x+'>'+o.y],snd:resolveSnd(o.x,drill)};
+  }
+  /* حشر فتحة قبل أول حرف */
+  if(a.length>1&&!isV(a[0])&&!isV(a[1])&&b.length&&isV(b[0]))
+    return {ar:'حشرت فتحة قبل أول حرف',snd:drill==='cl'?drill:'cl'};
+  /* أول حرف ضاع */
+  if(a.length>2&&b.length===a.length-1&&a.slice(1).join('')===b.join(''))
+    return {ar:'أول حرف في الكلمة ضاع',snd:drill||'cl'};
+  /* آخر حرف ضاع */
+  if(a.length>1&&!isV(a[a.length-1])){
+    if(b.length===a.length-1&&a.slice(0,-1).join('')===b.join(''))
+      return {ar:'آخر حرف في الكلمة ضاع',snd:drill||'fin'};
+    if(b.length&&isV(b[b.length-1])&&a.slice(0,-1).join('')===b.slice(0,-1).join(''))
+      return {ar:'آخر حرف اتحول لحركة',snd:drill||'fin'};
+  }
+  /* فرق بسيط في الحركة */
+  var diff=0;
+  for(i=0;i<ops.length;i++)if(ops[i].t!=='eq')diff++;
+  if(diff<=2)return {ar:'قريبة، بس الحركة مش مضبوطة',snd:drill||null};
+  return {ar:'سمعت «'+heard+'» — دي مش «'+target+'»',snd:drill||null};
+}
+
+/* ---------------- 3) محرّك التعرف على الكلام ---------------- */
+function srAlts(cb){
+  var R=W.SpeechRecognition||W.webkitSpeechRecognition;
+  if(!R){cb(null,'unsupported');return null;}
+  var r=new R();
+  r.lang='en-US';r.interimResults=false;r.maxAlternatives=4;r.continuous=false;
+  var done=false,got=false;
+  r.onresult=function(e){
+    got=true;done=true;
+    var out=[];
+    try{
+      var res=e.results[0];
+      for(var i=0;i<res.length;i++){
+        var t=String(res[i].transcript||'').trim();
+        if(t&&out.indexOf(t)<0)out.push(t);
+      }
+    }catch(x){}
+    cb(out);
+  };
+  r.onerror=function(e){
+    if(done)return;done=true;
+    var k=(e&&e.error)||'error';
+    cb(null,(k==='no-speech'||k==='aborted')?'no-speech':k);
+  };
+  r.onend=function(){if(done)return;done=true;if(!got)cb(null,'no-speech');};
+  try{r.start();}catch(e){done=true;cb(null,'busy');}
+  return r;
+}
+
+/* ---------------- 4) المخزون والدرجات ---------------- */
+function pron(){
+  if(!S.pron||typeof S.pron!=='object')S.pron={};
+  return S.pron;
+}
+function statOf(id){
+  var p=pron();
+  if(!p[id])p[id]={n:0,ok:0,chat:0};
+  var s=p[id];
+  if(typeof s.n!=='number')s.n=0;
+  if(typeof s.ok!=='number')s.ok=0;
+  if(typeof s.chat!=='number')s.chat=0;
+  return s;
+}
+function rateOf(id){var s=statOf(id);return s.n?Math.round(s.ok/s.n*100):null;}
+function colorOf(id){
+  var s=statOf(id),r=rateOf(id);
+  if(!s.n)return 'x';
+  if(r>=75&&s.n>=4)return 'g';
+  if(r>=40)return 'a';
+  return 'r';
+}
+function wordsMap(){
+  if(!S.pronw||typeof S.pronw!=='object')S.pronw={};
+  return S.pronw;
+}
+function noteWord(word,ok,src){
+  var w=String(word||'').toLowerCase().replace(/[^a-z']/g,'');
+  if(!w||w.length<2)return;
+  var m=wordsMap(),o=m[w]||{n:0,ok:0,snd:null,src:src||'drill'};
+  o.n++;
+  if(ok)o.ok++;
+  o.last=Date.now();
+  if(src)o.src=src;
+  if(!o.snd){var tk=toks(w);for(var i=0;i<tk.length;i++){var f=FAM[tk[i]];if(f){o.snd=f==='th'?'th_vl':f;break;}}}
+  m[w]=o;
+}
+function soundOfWord(w){
+  var tk=toks(w);
+  for(var i=0;i<tk.length;i++){var f=FAM[tk[i]];if(f)return f==='th'?'th_vl':f;}
+  return null;
+}
+function redSounds(){
+  return SND.filter(function(s){return colorOf(s.id)==='r';});
+}
+function practiced(){
+  return SND.filter(function(s){return statOf(s.id).n>0;});
+}
+
+/* ---------------- 5) شاشات: خريطة الأصوات ---------------- */
+function backBar(title,back){
+  return h('div',{class:'hd'},
+    h('button',{class:'x',onclick:back||function(){go('practice');}},ico('back')),
+    h('div',{class:'l'},title));
+}
+function tile(s){
+  var c=colorOf(s.id),r=rateOf(s.id),st=statOf(s.id);
+  return h('button',{class:'smt '+c,onclick:function(){soundPage(s.id);}},
+    h('span',{class:'dot'}),
+    h('span',{class:'k',dir:'ltr'},s.k),
+    h('span',{class:'n'},s.name),
+    h('span',{class:'sbar'},h('i',{style:'width:'+(r===null?0:r)+'%'})),
+    h('span',{class:'n'},r===null?'لسه ماجربتش':(r+'٪ صح · '+st.n+' محاولة')));
+}
+function pronHome(){
+  var red=redSounds(),done=practiced().length;
+  var parts=[topbar(),
+    h('div',{class:'sec'},h('b',{},'خريطة الأصوات'),h('span',{},done+' من ٩ اتدربت'))];
+  parts.push(h('div',{class:'hint',style:'margin:0 2px 12px'},
+    'تسعة أصوات بيعمل فيها المصري غلط. اضغط على أي صوت تسمع الشرح وتجرّب. التطبيق بيسمعك بمحرك التليفون نفسه، من غير أي مفتاح.'));
+  parts.push(h('div',{class:'smgrid'},SND.map(tile)));
+  parts.push(h('button',{class:'cont',style:'margin-top:14px',onclick:function(){drill('mix');}},
+    ico('mic'),
+    h('div',{class:'ct'},h('b',{},'تمرين سريع'),h('span',{},'١٠ كلمات من كل الأصوات')),
+    h('span',{class:'go'},'ابدأ')));
+  if(red.length)parts.push(h('button',{class:'cont',onclick:function(){drill('mix',red.map(function(s){return s.id;}));}},
+    ico('repeat'),
+    h('div',{class:'ct'},h('b',{},'تدرّب على الأحمر'),h('span',{},red.map(function(s){return s.name;}).join(' · '))),
+    h('span',{class:'go'},'ابدأ')));
+  parts.push(h('button',{class:'cont',onclick:function(){pronProfile();}},
+    ico('chart'),
+    h('div',{class:'ct'},h('b',{},'نطقي'),h('span',{},'درجاتك التسعة وكلماتك الصعبة')),
+    h('span',{class:'go'},'افتح')));
+  mount(h('div',{},...parts));
+}
+
+/* ---------------- 6) صفحة صوت ---------------- */
+function soundPage(id){
+  var s=SNDBY[id];
+  if(!s)return pronHome();
+  var st=statOf(id),r=rateOf(id);
+  var heard=h('p',{class:'hint'},''),ver=h('div',{class:'verdict'},'');
+  var exRows=s.ex.map(function(e){
+    return h('div',{class:'row',style:'margin-bottom:9px'},
+      h('div',{},h('b',{dir:'ltr'},e[0]),h('span',{},e[1])),
+      h('button',{class:'speak',onclick:function(){say(e[0]);}},'استمع'));
+  });
+  var tryBtn=h('button',{class:'btn',onclick:function(){
+    if(tryBtn.dataset.busy)return;
+    tryBtn.dataset.busy='1';tryBtn.textContent='أسمعك… اتكلم';
+    heard.textContent='';ver.className='verdict';ver.textContent='';
+    srAlts(function(alts,err){
+      tryBtn.dataset.busy='';tryBtn.textContent='جرّب تقول الكلمة';
+      if(err){ver.className='verdict bad';ver.textContent=mkErr(err);return;}
+      var t=s.ex[0][0],ok=judgeOk(t,alts);
+      var stt=statOf(id);stt.n++;if(ok)stt.ok++;
+      noteWord(t,ok,'drill');
+      heard.textContent='سمعت: '+(alts[0]||'—');
+      if(ok){ver.className='verdict ok';ver.textContent='نطقك صح ✓';}
+      else{
+        var d=explain(t,alts[0]||'',id);
+        ver.className='verdict bad';
+        ver.textContent=d.ar;
+        ver.appendChild(h('div',{class:'hint',style:'margin-top:4px'},s.tip));
+      }
+      save();
+    });
+  }},'جرّب تقول الكلمة');
+  mount(h('div',{class:'gap'},
+    backBar(s.name),
+    h('div',{class:'card center'},
+      h('div',{class:'big',dir:'ltr',style:'font-size:30px'},s.k),
+      h('p',{class:'mute',style:'margin:0'},s.sub),
+      r===null?null:h('p',{class:'mute',style:'margin:8px 0 0'},'درجتك في الصوت ده: '+r+'٪ من '+arN(st.n,'محاولة','محاولات'))),
+    h('div',{class:'card'},
+      h('b',{},'ليه المشكلة؟'),
+      h('p',{style:'margin:8px 0 0'},s.why)),
+    h('div',{class:'card'},
+      h('b',{},'مكان الصوت'),
+      h('p',{style:'margin:8px 0 0'},s.mouth)),
+    h('div',{class:'card'},
+      h('b',{},'كلمتين تسمعهم'),
+      h('div',{style:'margin-top:10px'},exRows)),
+    h('div',{class:'card center'},
+      h('b',{},'جرّب بنفسك'),
+      h('p',{class:'hint'},'التطبيق بيسمعك بمحرك التليفون ويقولك أنهي صوت طلع غلط.'),
+      tryBtn,heard,ver),
+    h('button',{class:'btn',onclick:function(){drill(id);}},'ابدأ التمرين · ١٠ كلمات'),
+    h('div',{style:'height:8px'})));
+}
+function mkErr(err){
+  if(err==='no-speech')return 'ماسمعتش حاجة. قرّب الميكروفون وجرّب تاني.';
+  if(err==='not-allowed'||err==='service-not-allowed')return 'لازم تسمح للميكروفون من المتصفح، وبعدين اضغط تاني.';
+  if(err==='unsupported')return 'المتصفح ده مابيدعمش التعرف على الكلام. افتح التطبيق من Chrome على أندرويد.';
+  if(err==='network')return 'محرك التعرف محتاج إنترنت. جرّب تاني.';
+  return 'الميكروفون ماردّش. جرّب تاني.';
+}
+function judgeOk(target,alts){
+  var t=norm(target);
+  for(var i=0;i<alts.length;i++){if(norm(alts[i])===t)return true;}
+  return false;
+}
+
+/* ---------------- 7) التمرين ---------------- */
+function drillWords(sndId,onlyIds){
+  var pool=[];
+  SND.forEach(function(s){
+    if(sndId!=='mix'&&s.id!==sndId)return;
+    if(onlyIds&&onlyIds.indexOf(s.id)<0)return;
+    s.words.forEach(function(w){pool.push({w:w[0],ar:w[1],pair:w[2]||null,snd:s.id});});
+  });
+  if(!pool.length)pool=[];
+  return shuffle(pool).slice(0,10);
+}
+function drill(sndId,onlyIds){
+  if(!(W.SpeechRecognition||W.webkitSpeechRecognition))
+    return mount(h('div',{class:'gap'},backBar('تدريب النطق'),
+      h('div',{class:'card center gap'},h('div',{class:'big'},'يحتاج ميكروفون'),
+        h('p',{class:'hint'},'التدريب بيسمعك. افتح التطبيق من Chrome على أندرويد.'))),false);
+  var list=drillWords(sndId,onlyIds);
+  if(!list.length)return pronHome();
+  var i=0,ok=0,wrong=[];
+  var title=(sndId==='mix')?'تمرين النطق':('تدريب '+SNDBY[sndId].name);
+  function step(){
+    if(i>=list.length)return doneScreen();
+    var it=list[i];
+    var ver=h('div',{class:'verdict'},''),heard=h('p',{class:'hint'},'');
+    var next=h('button',{class:'btn',onclick:function(){i++;step();}},'التالي');next.hidden=true;
+    var talk=h('button',{class:'btn',onclick:function(){
+      if(talk.dataset.busy)return;
+      talk.dataset.busy='1';talk.textContent='أسمعك… اتكلم';
+      ver.className='verdict';ver.textContent='';heard.textContent='';
+      srAlts(function(alts,err){
+        talk.dataset.busy='';talk.textContent='اتكلم';
+        if(err){
+          ver.className='verdict bad';ver.textContent=mkErr(err);
+          if(err==='unsupported'||err==='not-allowed')next.hidden=false;
+          return;
+        }
+        var good=judgeOk(it.w,alts);
+        var stt=statOf(it.snd);stt.n++;
+        if(good)stt.ok++;
+        noteWord(it.w,good,'drill');
+        save();
+        if(alts[0])heard.textContent='سمعت: '+alts[0];
+        if(good){
+          ok++;addXp(2);
+          ver.className='verdict ok';
+          ver.textContent='صح ✓';
+          if(SNDBY[it.snd].est)ver.appendChild(h('div',{class:'hint',style:'margin-top:4px'},'الصوت ده المحرك مش بيقيسه بدقة، فهو عدّاها على أساس الكلمة اللي سمعها.'));
+        }else{
+          wrong.push(it);
+          var d=explain(it.w,alts[0]||'',it.snd);
+          ver.className='verdict bad';
+          ver.textContent=d.ar;
+          ver.appendChild(h('div',{class:'hint',style:'margin-top:4px'},SNDBY[it.snd].tip));
+          if(it.pair&&norm(alts[0]||'')===norm(it.pair))
+            ver.textContent='سمعتها «'+it.pair+'». الفرق هنا في المد، والمحرك مش بيقيس الطول بدقة.';
+        }
+        next.hidden=false;
+      });
+    }},'اتكلم');
+    mount(h('div',{class:'quiz'},
+      h('div',{class:'qtop'},h('button',{class:'x',onclick:function(){go('practice');}},'خروج'),
+        h('div',{class:'bar'},h('i',{style:'width:'+(i/list.length*100)+'%'}))),
+      h('p',{class:'qt'},'الكلمة '+(i+1)+' من '+list.length+' · '+SNDBY[it.snd].name),
+      h('div',{class:'card center gap'},
+        h('div',{class:'big',dir:'ltr'},it.w),
+        h('p',{class:'mute',style:'margin:0'},it.ar),
+        h('button',{class:'speak',onclick:function(){say(it.w);}},'استمع'),
+        talk,heard,ver),
+      next),false);
+    if(W.speechSynthesis)try{W.speechSynthesis.cancel();}catch(e){}
+    say(it.w);
+  }
+  function doneScreen(){
+    touchDay();
+    var total=list.length,pct=Math.round(ok/total*100);
+    var lines=['نطقك صح في '+ok+' من '+total];
+    if(wrong.length){
+      lines.push('الكلمات اللي محتاجة شغل: '+wrong.slice(0,4).map(function(x){return x.w;}).join('، '));
+    }
+    mount(h('div',{class:'res'+(pct>=60?'':' fail')},
+      h('div',{class:'ring',html:pct>=60?SVG.checkBig:SVG.retryBig}),
+      h('div',{class:'big'},pct>=60?'تمام!':'محتاج شغل شوية'),
+      lines.map(function(l){return h('p',{class:'mute'},l);}),
+      h('button',{class:'btn',onclick:function(){drill(sndId,onlyIds);}},'جرّب تاني'),
+      h('button',{class:'btn ghost',onclick:function(){pronProfile();}},'شوف نطقي'),
+      h('button',{class:'btn ghost',onclick:function(){go('practice');}},'رجوع')),false);
+  }
+  step();
+}
+
+/* ---------------- 8) نطقي ---------------- */
+function pronProfile(){
+  var tested=practiced(),red=redSounds();
+  var avg=null;
+  if(tested.length){
+    var sum=0;tested.forEach(function(s){sum+=rateOf(s.id)||0;});
+    avg=Math.round(sum/tested.length);
+  }
+  var weak=[];
+  var m=wordsMap();
+  Object.keys(m).forEach(function(w){
+    var o=m[w];
+    if(o&&o.ok===0&&o.n>0)weak.push({w:w,o:o});
+  });
+  weak.sort(function(a,b){return (b.o.last||0)-(a.o.last||0);});
+  var parts=[topbar(),
+    h('div',{class:'card center'},
+      h('div',{class:'big'},avg===null?'—':avg+'٪'),
+      h('p',{class:'mute',style:'margin:0'},avg===null?'لسه ماجربتش النطق':'متوسط درجاتك في '+tested.length+' من ٩ أصوات'),
+      h('div',{class:'prog'},h('i',{style:'width:'+(avg||0)+'%'}))),
+    h('div',{class:'sec'},h('b',{},'الأصوات التسعة'),h('span',{},'أخضر · أصفر · أحمر'))];
+  parts.push(h('div',{class:'card'},SND.map(function(s){
+    var c=colorOf(s.id),r=rateOf(s.id),st=statOf(s.id);
+    return h('button',{class:'srow '+c,onclick:function(){soundPage(s.id);}},
+      h('span',{class:'sdot'}),
+      h('span',{class:'snm'},h('b',{},h('span',{dir:'ltr'},s.k)),h('i',{},s.name)),
+      h('span',{class:'srt'},r===null?'—':(r+'٪'),
+        h('i',{},st.chat?('من المحادثة: '+st.chat):(st.n?arN(st.n,'محاولة','محاولات'):''))));
+  })));
+  if(red.length)parts.push(h('button',{class:'btn',onclick:function(){drill('mix',red.map(function(s){return s.id;}));}},'تدرّب على الأحمر ('+red.length+')'));
+  if(weak.length){
+    parts.push(h('div',{class:'sec'},h('b',{},'كلمات محتاجة شغل'),h('span',{},weak.length+' كلمة')));
+    parts.push(h('div',{class:'card'},weak.slice(0,10).map(function(x){
+      return h('div',{class:'row',style:'margin-bottom:9px'},
+        h('div',{},h('b',{dir:'ltr'},x.w),
+          h('span',{},x.o.src==='chat'?'من المحادثة':'من التدريب')),
+        h('button',{class:'speak',onclick:function(){say(x.w);}},'استمع'));
+    })));
+  }
+  parts.push(h('div',{class:'hint',style:'margin:6px 4px 0'},
+    'المحرك بيحكم من الكلمة اللي بيفهمها من نطقك، فمابيقيسش طول المد بدقة. صوتين (ship/sheep و bad/bed) مسجلين كتقديري، وماتعتمدش عليهم لوحدهم.'));
+  mount(h('div',{class:'gap'},...parts));
+}
+
+/* ---------------- 9) وضع المكالمة ---------------- */
+var CIC={
+phone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/></svg>',
+hang:'<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M2 9.2c5.6-4.1 14.4-4.1 20 0l-1.7 3.3c-1 .5-2.2.2-2.9-.7l-1-1.6c-2.4-.8-5.7-.8-8.1 0l-1 1.6c-.7.9-1.9 1.2-2.9.7L2 9.2z"/></svg>',
+mic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.4" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.4"/></svg>',
+mute:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.4" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.4M4 3l16 16"/></svg>'
+};
+var CALL={live:false,msgs:[],t0:0,timer:null,ring:null,turns:0,mistakes:[],busy:false,scen:'free',ended:false};
+var CALLSYS='You are playing the role of a friendly native English speaker on a phone call with an Egyptian Arabic learner of English. '
++'Stay in character as the person in this situation, and move the conversation forward. '
++'Speak simple English at A2-B1 level. '
++'You must answer ONLY in this exact format, four lines, nothing else:\n'
++'SAY: <your spoken reply, under 20 words, natural phone-call English, usually ending with a short question>\n'
++'SAYAR: <the Egyptian Arabic translation of exactly what you said in SAY>\n'
++'FIX: <if the learner made any grammar, word-choice or word-order mistake, or spoke Arabic, write the full corrected English sentence they should have said; if their sentence was already correct write exactly OK>\n'
++'WHY: <if you wrote a correction, one short sentence in Egyptian Arabic explaining what was wrong; otherwise leave this line empty>\n'
++'Never use Arabic inside SAY or FIX. Never explain anything inside SAY.';
+
+function ringOn(){
+  ringOff();
+  var AC=W.AudioContext||W.webkitAudioContext;
+  if(!AC)return;
+  var ctx;
+  try{ctx=new AC();}catch(e){return;}
+  var alive=true,beats=0;
+  function beep(f,t0,d){
+    try{
+      var o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0,t0);
+      g.gain.linearRampToValueAtTime(.18,t0+.02);
+      g.gain.exponentialRampToValueAtTime(.001,t0+d);
+      o.connect(g);g.connect(ctx.destination);
+      o.start(t0);o.stop(t0+d+.02);
+    }catch(e){}
+  }
+  function pattern(){
+    if(!alive)return;
+    var t=ctx.currentTime;
+    beep(660,t,.28);beep(880,t+.34,.28);
+    beats++;
+    if(beats>14){ringOff();return;}
+    CALL.ring=setTimeout(pattern,1900);
+  }
+  pattern();
+  try{if(navigator.vibrate)navigator.vibrate([350,250,350,250,350]);}catch(e){}
+  CALL.ringCtx=ctx;
+  CALL.ringStop=function(){
+    alive=false;
+    if(CALL.ring)clearTimeout(CALL.ring);
+    CALL.ring=null;
+    try{ctx.close();}catch(e){}
+    try{if(navigator.vibrate)navigator.vibrate(0);}catch(e){}
+  };
+}
+function ringOff(){try{if(CALL.ringStop)CALL.ringStop();}catch(e){}CALL.ringStop=null;}
+
+function callGate(){
+  if(!GKEY&&!GQKEY)return false;
+  return true;
+}
+function closeCallScreens(){
+  var olds=document.querySelectorAll('.callscr');
+  for(var i=0;i<olds.length;i++){try{olds[i].remove();}catch(e){}}
+}
+function callIncoming(keepRing){
+  closeCallScreens();
+  if(!callGate()){
+    return mount(h('div',{class:'gap'},backBar('مكالمة إنجليزية'),
+      h('div',{class:'card center gap'},
+        h('div',{class:'big'},'محتاج مفتاح'),
+        h('p',{class:'hint'},'المكالمة محتاجة نفس مفتاح المحادثة. الأفضل مفتاح Groq من console.groq.com، ويُحفظ على هاتفك.'),
+        h('button',{class:'btn',onclick:function(){settings();}},'افتح الإعدادات'),
+        h('button',{class:'btn ghost',onclick:function(){go('practice');}},'رجوع'))),false);
+  }
+  CALL.live=false;CALL.ended=false;
+  var sc=SCEN.find(function(x){return x.id===CALL.scen;})||SCEN[0];
+  if(!keepRing)ringOn();
+  var scr=h('div',{class:'callscr ring'},
+    h('div',{class:'ctop'},
+      h('div',{class:'cstate'},'مكالمة واردة'),
+      h('div',{class:'cscn'},sc.t),
+      h('button',{class:'cchg',onclick:function(){
+        var ids=SCEN.map(function(x){return x.id;});
+        CALL.scen=ids[(ids.indexOf(CALL.scen)+1)%ids.length];
+        callIncoming(true);
+      }},'غيّر السيناريو')),
+    h('div',{class:'cspacer'}),
+    h('div',{class:'cavwrap'},h('div',{class:'cpulse'}),h('div',{class:'cav',html:MASCOT})),
+    h('div',{class:'cname'},'Alex'),
+    h('div',{class:'cnum',dir:'ltr'},'English practice call'),
+    h('div',{class:'cspacer'}),
+    h('div',{class:'cbtns'},
+      h('button',{class:'cbtn ans',onclick:function(){ringOff();callLive();}},
+        h('span',{class:'cico',html:CIC.phone}),h('span',{},'رد')),
+      h('button',{class:'cbtn end',onclick:function(){ringOff();closeCallScreens();go('practice');}},
+        h('span',{class:'cico',html:CIC.hang}),h('span',{},'رفض'))));
+  document.body.appendChild(scr);
+  /* استبدل أي شاشة قديمة */
+  var old=document.querySelectorAll('.callscr');
+  for(var i=0;i<old.length-1;i++)old[i].remove();
+}
+
+function callLive(){
+  CALL.live=true;CALL.ended=false;CALL.msgs=[];CALL.turns=0;CALL.mistakes=[];CALL.busy=false;
+  CALL.t0=Date.now();
+  var sc=SCEN.find(function(x){return x.id===CALL.scen;})||SCEN[0];
+  var timerEl=h('div',{class:'ctime',dir:'ltr'},'00:00');
+  var stateEl=h('div',{class:'cstate'},'متصل');
+  var subEn=h('div',{class:'csuben',dir:'ltr'},'');
+  var subAr=h('div',{class:'csubar',style:'white-space:pre-line'},'');
+  var subFix=h('div',{class:'csubfix',dir:'ltr'},'');
+  var micBtn=h('button',{class:'cbtn talk',onclick:function(){callListen();}},h('span',{class:'cico',html:CIC.mic}),h('span',{},'اتكلم'));
+  var muteBtn=h('button',{class:'cbtn',onclick:function(){CALL.muted=!CALL.muted;muteBtn.classList.toggle('on',CALL.muted);stateEl.textContent=CALL.muted?'الميكروفون مكتوم':'متصل';}},h('span',{class:'cico',html:CIC.mute}),h('span',{},'كتم'));
+  var endBtn=h('button',{class:'cbtn end',onclick:function(){callEnd();}},h('span',{class:'cico',html:CIC.hang}),h('span',{},'إنهاء'));
+  var scr=h('div',{class:'callscr live'},
+    h('div',{class:'ctop'},stateEl,h('div',{class:'cscn'},sc.t),timerEl),
+    h('div',{class:'cavwrap small'},h('div',{class:'cav',html:MASCOT})),
+    h('div',{class:'cname'},'Alex'),
+    h('div',{class:'ceq'},h('i'),h('i'),h('i'),h('i'),h('i'),h('i'),h('i')),
+    h('div',{class:'csubs'},subEn,subAr,subFix),
+    h('div',{class:'cbtns'},
+      muteBtn,
+      micBtn,
+      endBtn));
+  document.body.appendChild(scr);
+  var olds=document.querySelectorAll('.callscr');
+  for(var i=0;i<olds.length-1;i++)olds[i].remove();
+  CALL.ui={scr:scr,state:stateEl,subEn:subEn,subAr:subAr,subFix:subFix,mic:micBtn,timer:timerEl};
+  if(CALL.timer)clearInterval(CALL.timer);
+  CALL.timer=setInterval(function(){
+    if(!CALL.live)return;
+    var s=Math.floor((Date.now()-CALL.t0)/1000);
+    var mm=String(Math.floor(s/60)).padStart(2,'0'),ss=String(s%60).padStart(2,'0');
+    if(CALL.ui&&CALL.ui.timer)CALL.ui.timer.textContent=mm+':'+ss;
+  },1000);
+  /* Alex يتكلم الأول */
+  CALL.msgs.push({role:'model',text:sc.hi,ar:sc.hiAr});
+  sayLine(sc.hi,sc.hiAr).then(function(){callAutoListen();});
+}
+
+function callSay(text,ar){
+  return new Promise(function(res){
+    if(!CALL.live)return res();
+    if(CALL.ui){
+      CALL.ui.subEn.textContent=text||'';
+      CALL.ui.subAr.textContent=ar||'';
+      CALL.ui.state.textContent='Alex بيتكلم…';
+      CALL.ui.scr.classList.add('speaking');
+    }
+    var t=String(text||'');
+    var prevQuiet=false,realAlert=null;
+    try{prevQuiet=QUIET_SAY;QUIET_SAY=true;}catch(e){}
+    try{realAlert=W.alert;W.alert=function(){};}catch(e){}
+    say(t).then(function(ok){
+      try{QUIET_SAY=prevQuiet;}catch(e){}
+      if(realAlert)try{W.alert=realAlert;}catch(e){}
+      if(CALL.ui&&CALL.ui.scr)CALL.ui.scr.classList.remove('speaking');
+      if(!ok&&CALL.ui&&CALL.ui.state)CALL.ui.state.textContent='الصوت مش شغال — جرّب الإعدادات';
+      var words=t.split(/\s+/).filter(Boolean).length;
+      var wait=Math.max(700,words*400);
+      var t0=Date.now();
+      (function poll(){
+        if(!CALL.live)return res();
+        var busy=false;
+        try{busy=!!(W.speechSynthesis&&W.speechSynthesis.speaking);}catch(e){}
+        if(busy&&Date.now()-t0<14000)return setTimeout(poll,140);
+        var left=wait-(Date.now()-t0);
+        if(left>0&&!busy)return setTimeout(function(){res();},Math.min(left,2500));
+        res();
+      })();
+    },function(){try{QUIET_SAY=prevQuiet;}catch(e){}if(realAlert)try{W.alert=realAlert;}catch(e){}if(CALL.ui&&CALL.ui.scr)CALL.ui.scr.classList.remove('speaking');res();});
+  });
+}
+function sayLine(en,ar){return callSay(en,ar);}
+
+function callListen(){
+  if(!CALL.live||CALL.busy)return;
+  if(CALL.muted){if(CALL.ui)CALL.ui.state.textContent='الميكروفون مكتوم';return;}
+  CALL.busy=true;
+  if(CALL.ui){CALL.ui.state.textContent='أسمعك… اتكلم';CALL.ui.mic.classList.add('on');}
+  srAlts(function(alts,err){
+    CALL.busy=false;
+    if(CALL.ui)CALL.ui.mic.classList.remove('on');
+    if(!CALL.live)return;
+    if(err){
+      if(CALL.ui){
+        CALL.ui.state.textContent=(err==='no-speech')?'ماسمعتش. اضغط 🎤 واتكلم':'الميكروفون مش شغال';
+      }
+      if(err==='unsupported'||err==='not-allowed')CALL.noMic=true;
+      return;
+    }
+    var t=(alts&&alts[0])||'';
+    if(!t)return;
+    callTurn(t);
+  });
+}
+var autoFails=0;
+function callAutoListen(){
+  if(!CALL.live)return;
+  if(CALL.noMic)return;
+  if(CALL.ui)CALL.ui.state.textContent='دورك… اتكلم';
+  setTimeout(function(){
+    if(!CALL.live||CALL.busy)return;
+    callListen();
+  },500);
+}
+
+function callTurn(text){
+  var hist=CALL.msgs.filter(function(m){return m.role==='user'||m.role==='model';}).slice(-8)
+    .map(function(m){return {role:m.role,text:m.text};});
+  CALL.msgs.push({role:'user',text:text});
+  CALL.turns++;
+  if(CALL.ui){CALL.ui.state.textContent='بفكر…';CALL.ui.subEn.textContent='«'+text+'»';CALL.ui.subAr.textContent='';if(CALL.ui.subFix)CALL.ui.subFix.textContent='';}
+  gem(text,CALLSYS,hist).then(function(raw){
+    if(!CALL.live)return;
+    var p=parseReply(raw);
+    if(!p.text)throw new Error('empty');
+    CALL.msgs.push({role:'model',text:p.text,ar:p.ar});
+    if(isCorrection(text,p.fix)){
+      CALL.mistakes.push({said:text,fix:p.fix,why:p.why});
+      if(CALL.ui&&CALL.ui.subFix)CALL.ui.subFix.textContent=p.fix?('الصح: '+p.fix):'';
+    }
+    return sayLine(p.text,p.ar).then(function(){
+      if(CALL.live&&CALL.ui)CALL.ui.state.textContent='دورك… اتكلم';
+      callAutoListen();
+    });
+  }).catch(function(e){
+    if(!CALL.live)return;
+    if(CALL.ui)CALL.ui.state.textContent='الاتصال اتقطع. جرّب تقول حاجة تاني.';
+  });
+}
+
+function callEnd(){
+  if(CALL.ended)return;
+  CALL.ended=true;CALL.live=false;
+  if(CALL.timer){clearInterval(CALL.timer);CALL.timer=null;}
+  try{W.speechSynthesis&&W.speechSynthesis.cancel();}catch(e){}
+  ringOff();
+  var olds=document.querySelectorAll('.callscr');
+  for(var i=0;i<olds.length;i++)olds[i].remove();
+  var secs=Math.floor((Date.now()-CALL.t0)/1000);
+  var mm=Math.floor(secs/60),ss=secs%60;
+  touchDay();
+  if(CALL.turns)addXp(Math.min(20,CALL.turns*2));
+  var parts=[topbar(),
+    h('div',{class:'card center'},
+      h('div',{class:'big'},'انتهت المكالمة'),
+      h('p',{class:'mute'},'المدة: '+mm+':'+String(ss).padStart(2,'0')+' · '+arN(CALL.turns,'دور','أدوار')+' كلام')),
+    CALL.mistakes.length?h('div',{class:'card'},
+      h('b',{},'تصحيحات المكالمة'),
+      CALL.mistakes.slice(-6).map(function(m){
+        return h('div',{style:'margin-top:10px'},
+          h('div',{class:'hint'},'قلت: '+m.said),
+          h('div',{dir:'ltr',style:'font-weight:800'},m.fix),
+          m.why?h('div',{class:'hint'},m.why):null);
+      })):h('div',{class:'card center'},h('p',{class:'mute'},'مفيش تصحيحات في المكالمة دي. تمام!')),
+    h('button',{class:'btn',onclick:function(){callIncoming();}},'مكالمة تانية'),
+    h('button',{class:'btn ghost',onclick:function(){go('practice');}},'رجوع')];
+  mount(h('div',{class:'gap'},...parts),false);
+}
+
+/* ---------------- 10) تدرّب ---------------- */
+function practiceNew(){
+  var due=dueWords().length;
+  var red=redSounds();
+  var parts=[topbar(),
+    h('div',{class:'sec'},h('b',{},'تدرّب'),h('span',{},'صوتك هو الامتحان'))];
+  parts.push(h('button',{class:'cont',onclick:function(){callIncoming();}},
+    ico('chat'),
+    h('div',{class:'ct'},h('b',{},'مكالمة إنجليزية'),h('span',{},'حد بيتصل بيك، وترد وتتكلم')),
+    h('span',{class:'go'},'رد')));
+  parts.push(h('button',{class:'cont',onclick:function(){pronHome();}},
+    ico('mic'),
+    h('div',{class:'ct'},h('b',{},'تدريب النطق'),
+      h('span',{},red.length?('الأحمر عندك: '+red.length+' من ٩ — ابدأ بيه'):'خريطة ٩ أصوات وتمرين لكل صوت')),
+    h('span',{class:'go'},'ابدأ')));
+  parts.push(h('button',{class:'cont',onclick:function(){pronProfile();}},
+    ico('chart'),
+    h('div',{class:'ct'},h('b',{},'نطقي'),h('span',{},'درجاتك في الأصوات التسعة')),
+    h('span',{class:'go'},'افتح')));
+  parts.push(h('button',{class:'cont',onclick:function(){go('chat');}},
+    ico('chat'),
+    h('div',{class:'ct'},h('b',{},'المحادثة'),h('span',{},'تحدّث بالإنجليزية مع شريك وسأصحح لك')),
+    h('span',{class:'go'},'ابدأ')));
+  parts.push(h('button',{class:'cont',onclick:function(){readDrill();}},
+    ico('book'),
+    h('div',{class:'ct'},h('b',{},'اقرأها صح'),h('span',{},'اقرأ جملة وسأصحح كلماتك')),
+    h('span',{class:'go'},'ابدأ')));
+  parts.push(h('button',{class:'cont',onclick:function(){go('review');}},
+    ico('repeat'),
+    h('div',{class:'ct'},h('b',{},'مراجعة اليوم'),h('span',{},due?arN(due,'كلمة','كلمات')+' بانتظار المراجعة':'لا توجد كلمات للمراجعة')),
+    h('span',{class:'go'},'راجع')));
+  mount(h('div',{},...parts));
+}
+
+/* ---------------- 11) التركيب ---------------- */
+W.practiceTab=practiceNew;
+W.pronHome=pronHome;
+W.pronProfile=pronProfile;
+W.soundPage=soundPage;
+W.drill=drill;
+W.callIncoming=callIncoming;
+
+/* تدريب النطق القديم يوصل للجديد */
+W.startDrill=function(){pronHome();};
+
+/* «أنا»: صف للنطق */
+var meOld=W.meTab;
+W.meTab=function(){
+  meOld();
+  var host=document.getElementById('app');
+  if(!host)return;
+  var box=host.firstElementChild||host;
+  var card=h('button',{class:'cont',onclick:function(){pronProfile();}},
+    ico('chart'),
+    h('div',{class:'ct'},h('b',{},'نطقي'),h('span',{},'درجاتك في الأصوات التسعة')),
+    h('span',{class:'go'},'افتح'));
+  box.insertBefore(card,box.children[1]||null);
+};
+
+/* كلمات غلط من المحادثة تدخل الملف */
+var prOld=W.parseReply;
+W.parseReply=function(raw){
+  var out=prOld(raw);
+  try{
+    if(out&&out.pron){
+      var w=String(out.pron).split(/[^A-Za-z']+/).filter(Boolean)[0];
+      if(w){
+        noteWord(w,false,'chat');
+        var f=soundOfWord(w);
+        if(f){var st=statOf(f);st.chat++;}
+        save();
+      }
+    }
+  }catch(e){}
+  return out;
+};
+
+})();
+
 </script>
 </body>
 </html>
