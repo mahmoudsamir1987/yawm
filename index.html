@@ -192,6 +192,10 @@ overflow:hidden;font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Sego
 .callscr *{box-sizing:border-box}
 .ctop{width:100%;text-align:center;flex:none}
 .cstate{font-size:13.5px;font-weight:700;color:#B9B7E0;letter-spacing:.2px}
+.cstate.your{color:#7CE3A4;font-weight:800}
+.skipbtn{background:none;border:0;color:var(--mute);font-weight:800;font-size:14px;padding:6px 10px;text-decoration:underline;text-underline-offset:4px}
+.cbtn.talk.wait{opacity:.4}
+.cbtn.talk.ready .cico{background:#22C55E;box-shadow:0 0 0 6px rgba(34,197,94,.18);animation:pulse 1.4s ease-in-out infinite}
 .cscn{font-size:19px;font-weight:800;margin-top:5px}
 .ctime{font-size:15px;font-weight:800;color:#B9B7E0;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:1px}
 .cavwrap{position:relative;display:flex;align-items:center;justify-content:center;width:180px;height:180px;flex:none}
@@ -2781,18 +2785,24 @@ function drill(sndId,onlyIds){
         h('p',{class:'hint'},'التدريب بيسمعك. افتح التطبيق من Chrome على أندرويد.'))),false);
   var list=drillWords(sndId,onlyIds);
   if(!list.length)return pronHome();
-  var i=0,ok=0,wrong=[];
+  var i=0,ok=0,wrong=[],skipped=0;
   var title=(sndId==='mix')?'تمرين النطق':('تدريب '+SNDBY[sndId].name);
   function step(){
     if(i>=list.length)return doneScreen();
-    var it=list[i];
+    var it=list[i],dead=false;
     var ver=h('div',{class:'verdict'},''),heard=h('p',{class:'hint'},'');
     var next=h('button',{class:'btn',onclick:function(){i++;step();}},'التالي');next.hidden=true;
+    var skip=h('button',{class:'skipbtn',onclick:function(){
+      if(dead)return;dead=true;
+      if(W.speechSynthesis)try{W.speechSynthesis.cancel();}catch(e){}
+      skipped++;i++;step();
+    }},'تخطّي الكلمة — من غير درجة');
     var talk=h('button',{class:'btn',onclick:function(){
-      if(talk.dataset.busy)return;
+      if(dead||talk.dataset.busy)return;
       talk.dataset.busy='1';talk.textContent='أسمعك… اتكلم';
       ver.className='verdict';ver.textContent='';heard.textContent='';
       srAlts(function(alts,err){
+        if(dead)return;
         talk.dataset.busy='';talk.textContent='اتكلم';
         if(err){
           ver.className='verdict bad';ver.textContent=mkErr(err);
@@ -2831,7 +2841,7 @@ function drill(sndId,onlyIds){
         h('div',{class:'big',dir:'ltr'},it.w),
         h('p',{class:'mute',style:'margin:0'},it.ar),
         h('button',{class:'speak',onclick:function(){say(it.w);}},'استمع'),
-        talk,heard,ver),
+        talk,skip,heard,ver),
       next),false);
     if(W.speechSynthesis)try{W.speechSynthesis.cancel();}catch(e){}
     say(it.w);
@@ -2840,6 +2850,7 @@ function drill(sndId,onlyIds){
     touchDay();
     var total=list.length,pct=Math.round(ok/total*100);
     var lines=['نطقك صح في '+ok+' من '+total];
+    if(skipped)lines.push('تخطيت '+arN(skipped,'كلمة','كلمات')+' من غير درجة، وماحسبتش عليك.');
     if(wrong.length){
       lines.push('الكلمات اللي محتاجة شغل: '+wrong.slice(0,4).map(function(x){return x.w;}).join('، '));
     }
@@ -2905,7 +2916,64 @@ hang:'<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path 
 mic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.4" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.4"/></svg>',
 mute:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.4" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.4M4 3l16 16"/></svg>'
 };
-var CALL={live:false,msgs:[],t0:0,timer:null,ring:null,turns:0,mistakes:[],busy:false,scen:'free',ended:false};
+
+/* --- كلام جاهز للنطق: نفس الجملة، بس بصيغة المحرك بينطقها صح --- */
+var SAY_CONTRACT={"i'm":"i am","i've":"i have","i'll":"i will","i'd":"i would",
+"you're":"you are","you've":"you have","you'll":"you will","you'd":"you would",
+"he's":"he is","he'll":"he will","he'd":"he would","she's":"she is","she'll":"she will","she'd":"she would",
+"it's":"it is","it'll":"it will","it'd":"it would","we're":"we are","we've":"we have","we'll":"we will","we'd":"we would",
+"they're":"they are","they've":"they have","they'll":"they will","they'd":"they would",
+"that's":"that is","there's":"there is","here's":"here is","what's":"what is","who's":"who is",
+"where's":"where is","how's":"how is","when's":"when is","let's":"let us",
+"can't":"can not","won't":"will not","don't":"do not","doesn't":"does not","didn't":"did not",
+"isn't":"is not","aren't":"are not","wasn't":"was not","weren't":"were not",
+"haven't":"have not","hasn't":"has not","hadn't":"had not",
+"couldn't":"could not","wouldn't":"would not","shouldn't":"should not","mustn't":"must not",
+"cannot":"can not","gonna":"going to","wanna":"want to","gotta":"got to","kinda":"kind of",
+"that'll":"that will","there'll":"there will","who'll":"who will","what'll":"what will","this'll":"this will",
+"y'all":"you all","ma'am":"madam"};
+/* كلمات المحرك بينطقها غلط: بنكتبها باللي بيتنطق بيه */
+var SAY_FIX={'ok':'okay','wi-fi':'why fye','wifi':'why fye','egp':'Egyptian pounds',
+'mr.':'mister','mrs.':'missus','ms.':'miz','dr.':'doctor','st.':'street','ave.':'avenue',
+'&':'and','vs.':'versus','e.g.':'for example','i.e.':'that is',
+'giza':'geeza','cairo':'ky-roh','hurghada':'hur-gha-da','luxor':'luck-sor'};
+function speechText(s){
+  var t=String(s||'');
+  /* العربي مابيتقراش بصوت إنجليزي: بنشيله بدل ما يطلع كلام مكسور */
+  t=t.replace(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+/g,' ');
+  t=t.replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"');
+  /* الساعات */
+  t=t.replace(/\b(\d{1,2}):(\d{2})\s*(am|pm|a\.m\.|p\.m\.)?/gi,function(m,h,mi,ap){
+    var out=numberWords(Number(h));
+    if(Number(mi))out+=' '+numberWords(Number(mi));
+    else if(!ap)out+=" o'clock";
+    if(ap)out+=' '+(/^a/i.test(ap)?'A M':'P M');
+    return out;
+  });
+  t=t.replace(/\b(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.)\b/gi,function(m,h,ap){
+    return numberWords(Number(h))+' '+(/^a/i.test(ap)?'A M':'P M');
+  });
+  /* حرف جوه رقم زي 12B */
+  t=t.replace(/\b(\d{1,3})([A-Za-z])\b/g,function(m,n,l){return numberWords(Number(n))+' '+l.toUpperCase();});
+  /* الفلوس */
+  t=t.replace(/\$\s?(\d+)(?:\.(\d{1,2}))?/g,function(m,d,c){
+    var out=numberWords(Number(d))+' dollar'+(Number(d)===1?'':'s');
+    if(c)out+=' '+numberWords(Number(c));
+    return out;
+  });
+  t=t.replace(/(\d+)\s*%/g,function(m,n){return numberWords(Number(n))+' percent';});
+  /* الأرقام بالكلام */
+  t=t.replace(/\b\d{1,5}\b/g,function(n){return numberWords(Number(n));});
+  /* الاختصارات */
+  t=t.replace(/[A-Za-z][A-Za-z'\-]*/g,function(w){
+    var k=w.toLowerCase().replace(/\u2019/g,"'");
+    return SAY_CONTRACT[k]||SAY_FIX[k]||w;
+  });
+  t=t.replace(/&/g,' and ').replace(/[_*#`|]+/g,' ');
+  return t.replace(/\s+/g,' ').trim();
+}
+
+var CALL={live:false,msgs:[],t0:0,timer:null,ring:null,turns:0,mistakes:[],busy:false,scen:'free',ended:false,turn:'idle',epoch:0,miss:0,noMic:false};
 var CALLSYS='You are playing the role of a friendly native English speaker on a phone call with an Egyptian Arabic learner of English. '
 +'Stay in character as the person in this situation, and move the conversation forward. '
 +'Speak simple English at A2-B1 level. '
@@ -2944,7 +3012,6 @@ function ringOn(){
   }
   pattern();
   try{if(navigator.vibrate)navigator.vibrate([350,250,350,250,350]);}catch(e){}
-  CALL.ringCtx=ctx;
   CALL.ringStop=function(){
     alive=false;
     if(CALL.ring)clearTimeout(CALL.ring);
@@ -2955,10 +3022,15 @@ function ringOn(){
 }
 function ringOff(){try{if(CALL.ringStop)CALL.ringStop();}catch(e){}CALL.ringStop=null;}
 
-function callGate(){
-  if(!GKEY&&!GQKEY)return false;
-  return true;
+function callBeep(){
+  try{
+    var AC=W.AudioContext||W.webkitAudioContext;if(!AC)return;
+    var c=new AC(),o=c.createOscillator(),g=c.createGain();
+    o.connect(g);g.connect(c.destination);o.frequency.value=740;g.gain.value=.06;
+    o.start();setTimeout(function(){try{o.stop();c.close();}catch(e){}},110);
+  }catch(e){}
 }
+function callGate(){return !!(GKEY||GQKEY);}
 function closeCallScreens(){
   var olds=document.querySelectorAll('.callscr');
   for(var i=0;i<olds.length;i++){try{olds[i].remove();}catch(e){}}
@@ -2973,7 +3045,7 @@ function callIncoming(keepRing){
         h('button',{class:'btn',onclick:function(){settings();}},'افتح الإعدادات'),
         h('button',{class:'btn ghost',onclick:function(){go('practice');}},'رجوع'))),false);
   }
-  CALL.live=false;CALL.ended=false;
+  CALL.live=false;CALL.ended=false;CALL.turn='idle';
   var sc=SCEN.find(function(x){return x.id===CALL.scen;})||SCEN[0];
   if(!keepRing)ringOn();
   var scr=h('div',{class:'callscr ring'},
@@ -2996,13 +3068,92 @@ function callIncoming(keepRing){
       h('button',{class:'cbtn end',onclick:function(){ringOff();closeCallScreens();go('practice');}},
         h('span',{class:'cico',html:CIC.hang}),h('span',{},'رفض'))));
   document.body.appendChild(scr);
-  /* استبدل أي شاشة قديمة */
-  var old=document.querySelectorAll('.callscr');
-  for(var i=0;i<old.length-1;i++)old[i].remove();
+  var olds=document.querySelectorAll('.callscr');
+  for(var i=0;i<olds.length-1;i++)olds[i].remove();
+}
+
+/* ---- تشغيل صوت Alex والاستنى لحد ما يخلص فعلاً ---- */
+function playWait(url,text){
+  return new Promise(function(res){
+    var done=false;
+    var fin=function(){if(done)return;done=true;CALL.audioBusy=false;res();};
+    CALL.audioBusy=true;
+    playUrl(url,text);
+    var el=AUDIO_EL;
+    if(!el){setTimeout(fin,500);return;}
+    el.addEventListener('ended',fin);
+    el.addEventListener('error',fin);
+    if(el.ended)fin();
+    /* لو الملف ماحملش أو المتصفح منع التشغيل: مانعلّقش المكالمة عليه */
+    setTimeout(function(){
+      try{
+        if(el.currentTime>0||el.ended)return;
+        if(el.readyState<2)return fin();
+      }catch(e){return fin();}
+    },1600);
+    setTimeout(fin,26000);
+  });
+}
+function deviceWait(spoken){
+  return new Promise(function(res){
+    trySay(spoken).then(function(ok){
+      if(!ok)return res(false);
+      var t0=Date.now();
+      (function poll(){
+        var busy=false;
+        try{busy=!!(W.speechSynthesis&&W.speechSynthesis.speaking);}catch(e){}
+        if(busy&&Date.now()-t0<20000)return setTimeout(poll,120);
+        res(true);
+      })();
+    },function(){res(false);});
+  });
+}
+function hasEnVoice(){
+  try{var vs=W.speechSynthesis.getVoices()||[];return vs.some(function(v){return /^en/i.test(v.lang);});}catch(e){return false;}
+}
+async function callSpeak(text){
+  var epoch=CALL.epoch;
+  var spoken=speechText(text);
+  if(!spoken)return;
+  var clip=AUD[text]||AUD[spoken];
+  if(clip){await playWait(clip,text);return;}
+  if(CALL.ended||epoch!==CALL.epoch)return;
+  /* صوت التليفون الأول: أسرع وأثبت من أي صوت أونلاين، والجُمل قصيرة فمش محتاج سيرفر */
+  if(TTS&&hasEnVoice()){
+    var ok=await deviceWait(spoken);
+    if(ok||CALL.ended||epoch!==CALL.epoch)return;
+  }
+  if(GKEY){
+    var u='';
+    try{u=await gemTTS(spoken);}catch(e){}
+    if(u){await playWait(u,spoken);return;}
+  }
+  if(CALL.ended||epoch!==CALL.epoch)return;
+  if(GQKEY){
+    var v='';
+    try{v=await groqTTS(spoken);}catch(e){}
+    if(v){await playWait(v,spoken);return;}
+  }
+  var ou=onlineTTS(spoken);
+  if(ou)await playWait(ou,spoken);
+}
+
+function callUI(){
+  var u=CALL.ui;if(!u)return;
+  var t=CALL.turn;
+  u.mic.classList.toggle('on',t==='listen');
+  u.mic.classList.toggle('ready',t==='you');
+  u.mic.classList.toggle('wait',t!=='you'&&t!=='listen');
+  try{u.mic.disabled=(t!=='you'&&t!=='listen');}catch(e){}
+  if(u.lbl)u.lbl.textContent=(t==='listen'?'بسمعك':t==='you'?'دورك':'اتكلم');
+  u.state.className='cstate'+(t==='you'?' your':'');
+  u.state.textContent=(t==='alex')?'Alex بيتكلم…':(t==='you')?'دورك — اتكلم':(t==='listen')?'بسمعك… اتكلم دلوقتي':(t==='think')?'بفكر…':'متصل';
+  u.scr.classList.toggle('speaking',t==='alex');
 }
 
 function callLive(){
   CALL.live=true;CALL.ended=false;CALL.msgs=[];CALL.turns=0;CALL.mistakes=[];CALL.busy=false;
+  CALL.miss=0;CALL.noMic=false;CALL.epoch++;CALL.turn='alex';CALL.audioBusy=false;CALL.retry=0;
   CALL.t0=Date.now();
   var sc=SCEN.find(function(x){return x.id===CALL.scen;})||SCEN[0];
   var timerEl=h('div',{class:'ctime',dir:'ltr'},'00:00');
@@ -3010,8 +3161,15 @@ function callLive(){
   var subEn=h('div',{class:'csuben',dir:'ltr'},'');
   var subAr=h('div',{class:'csubar',style:'white-space:pre-line'},'');
   var subFix=h('div',{class:'csubfix',dir:'ltr'},'');
-  var micBtn=h('button',{class:'cbtn talk',onclick:function(){callListen();}},h('span',{class:'cico',html:CIC.mic}),h('span',{},'اتكلم'));
-  var muteBtn=h('button',{class:'cbtn',onclick:function(){CALL.muted=!CALL.muted;muteBtn.classList.toggle('on',CALL.muted);stateEl.textContent=CALL.muted?'الميكروفون مكتوم':'متصل';}},h('span',{class:'cico',html:CIC.mute}),h('span',{},'كتم'));
+  var micLbl=h('span',{},'اتكلم');
+  var micBtn=h('button',{class:'cbtn talk wait',onclick:function(){callMicTap();}},h('span',{class:'cico',html:CIC.mic}),micLbl);
+  var muteBtn=h('button',{class:'cbtn',onclick:function(){
+    CALL.muted=!CALL.muted;
+    muteBtn.classList.toggle('on',CALL.muted);
+    if(CALL.muted&&CALL.turn==='listen'){CALL.cancel=true;try{CALL.rec&&CALL.rec.abort();}catch(e){}}
+    callUI();
+    if(CALL.muted&&CALL.ui){CALL.ui.state.textContent='الميكروفون مكتوم';CALL.ui.state.className='cstate';}
+  }},h('span',{class:'cico',html:CIC.mute}),h('span',{},'كتم'));
   var endBtn=h('button',{class:'cbtn end',onclick:function(){callEnd();}},h('span',{class:'cico',html:CIC.hang}),h('span',{},'إنهاء'));
   var scr=h('div',{class:'callscr live'},
     h('div',{class:'ctop'},stateEl,h('div',{class:'cscn'},sc.t),timerEl),
@@ -3019,14 +3177,11 @@ function callLive(){
     h('div',{class:'cname'},'Alex'),
     h('div',{class:'ceq'},h('i'),h('i'),h('i'),h('i'),h('i'),h('i'),h('i')),
     h('div',{class:'csubs'},subEn,subAr,subFix),
-    h('div',{class:'cbtns'},
-      muteBtn,
-      micBtn,
-      endBtn));
+    h('div',{class:'cbtns'},muteBtn,micBtn,endBtn));
   document.body.appendChild(scr);
   var olds=document.querySelectorAll('.callscr');
   for(var i=0;i<olds.length-1;i++)olds[i].remove();
-  CALL.ui={scr:scr,state:stateEl,subEn:subEn,subAr:subAr,subFix:subFix,mic:micBtn,timer:timerEl};
+  CALL.ui={scr:scr,state:stateEl,subEn:subEn,subAr:subAr,subFix:subFix,mic:micBtn,lbl:micLbl,timer:timerEl};
   if(CALL.timer)clearInterval(CALL.timer);
   CALL.timer=setInterval(function(){
     if(!CALL.live)return;
@@ -3034,86 +3189,90 @@ function callLive(){
     var mm=String(Math.floor(s/60)).padStart(2,'0'),ss=String(s%60).padStart(2,'0');
     if(CALL.ui&&CALL.ui.timer)CALL.ui.timer.textContent=mm+':'+ss;
   },1000);
-  /* Alex يتكلم الأول */
+  callUI();
+  /* ١) المكالمة بتوصل — المايك مقفول ٢) Alex بيتكلم ٣) بعد ما يخلص بس، المايك يفتح */
   CALL.msgs.push({role:'model',text:sc.hi,ar:sc.hiAr});
-  sayLine(sc.hi,sc.hiAr).then(function(){callAutoListen();});
-}
-
-function callSay(text,ar){
-  return new Promise(function(res){
-    if(!CALL.live)return res();
-    if(CALL.ui){
-      CALL.ui.subEn.textContent=text||'';
-      CALL.ui.subAr.textContent=ar||'';
-      CALL.ui.state.textContent='Alex بيتكلم…';
-      CALL.ui.scr.classList.add('speaking');
-    }
-    var t=String(text||'');
-    var prevQuiet=false,realAlert=null;
-    try{prevQuiet=QUIET_SAY;QUIET_SAY=true;}catch(e){}
-    try{realAlert=W.alert;W.alert=function(){};}catch(e){}
-    say(t).then(function(ok){
-      try{QUIET_SAY=prevQuiet;}catch(e){}
-      if(realAlert)try{W.alert=realAlert;}catch(e){}
-      if(CALL.ui&&CALL.ui.scr)CALL.ui.scr.classList.remove('speaking');
-      if(!ok&&CALL.ui&&CALL.ui.state)CALL.ui.state.textContent='الصوت مش شغال — جرّب الإعدادات';
-      var words=t.split(/\s+/).filter(Boolean).length;
-      var wait=Math.max(700,words*400);
-      var t0=Date.now();
-      (function poll(){
-        if(!CALL.live)return res();
-        var busy=false;
-        try{busy=!!(W.speechSynthesis&&W.speechSynthesis.speaking);}catch(e){}
-        if(busy&&Date.now()-t0<14000)return setTimeout(poll,140);
-        var left=wait-(Date.now()-t0);
-        if(left>0&&!busy)return setTimeout(function(){res();},Math.min(left,2500));
-        res();
-      })();
-    },function(){try{QUIET_SAY=prevQuiet;}catch(e){}if(realAlert)try{W.alert=realAlert;}catch(e){}if(CALL.ui&&CALL.ui.scr)CALL.ui.scr.classList.remove('speaking');res();});
+  if(CALL.ui){CALL.ui.subEn.textContent=sc.hi;CALL.ui.subAr.textContent=sc.hiAr||'';}
+  callSpeak(sc.hi).then(function(){
+    if(!CALL.live)return;
+    toYourTurn();
   });
 }
-function sayLine(en,ar){return callSay(en,ar);}
 
-function callListen(){
-  if(!CALL.live||CALL.busy)return;
+function toYourTurn(){
+  if(!CALL.live)return;
+  CALL.miss=0;
+  CALL.turn='you';
+  callUI();
+  callBeep();
+  setTimeout(function(){
+    if(CALL.live&&CALL.turn==='you'&&!CALL.muted)callListen(true);
+  },600);
+}
+
+function callMicTap(){
+  if(!CALL.live)return;
+  if(CALL.turn==='listen'){CALL.cancel=true;try{CALL.rec&&CALL.rec.abort();}catch(e){}return;}
+  if(CALL.turn!=='you')return;
+  callListen(false);
+}
+
+function callListen(auto){
+  if(!CALL.live||CALL.turn!=='you')return;
   if(CALL.muted){if(CALL.ui)CALL.ui.state.textContent='الميكروفون مكتوم';return;}
-  CALL.busy=true;
-  if(CALL.ui){CALL.ui.state.textContent='أسمعك… اتكلم';CALL.ui.mic.classList.add('on');}
-  srAlts(function(alts,err){
+  /* مابنفتحش المايك وفيه صوت شغال */
+  if(CALL.audioBusy){
+    if(!auto)return;
+    CALL.retry=(CALL.retry||0)+1;
+    if(CALL.retry>8){CALL.retry=0;if(CALL.ui)CALL.ui.state.textContent='اضغط المايك واتكلم';return;}
+    setTimeout(function(){callListen(true);},400);
+    return;
+  }
+  CALL.retry=0;
+  if(CALL.busy)return;
+  CALL.busy=true;CALL.cancel=false;
+  CALL.turn='listen';
+  callUI();
+  CALL.rec=srAlts(function(alts,err){
     CALL.busy=false;
-    if(CALL.ui)CALL.ui.mic.classList.remove('on');
     if(!CALL.live)return;
+    if(CALL.cancel){CALL.cancel=false;CALL.turn='you';callUI();return;}
     if(err){
-      if(CALL.ui){
-        CALL.ui.state.textContent=(err==='no-speech')?'ماسمعتش. اضغط 🎤 واتكلم':'الميكروفون مش شغال';
+      if(err==='unsupported'||err==='not-allowed'||err==='service-not-allowed'){
+        CALL.noMic=true;CALL.turn='you';callUI();
+        if(CALL.ui)CALL.ui.state.textContent='الميكروفون مش شغال — جرّب الإعدادات';
+        return;
       }
-      if(err==='unsupported'||err==='not-allowed')CALL.noMic=true;
+      noSpeech();
       return;
     }
+    try{CALL.rec&&CALL.rec.abort();}catch(e){}
     var t=(alts&&alts[0])||'';
-    if(!t)return;
+    if(!t){noSpeech();return;}
+    CALL.turn='think';
+    callUI();
     callTurn(t);
   });
 }
-var autoFails=0;
-function callAutoListen(){
+
+function noSpeech(){
   if(!CALL.live)return;
-  if(CALL.noMic)return;
-  if(CALL.ui)CALL.ui.state.textContent='دورك… اتكلم';
-  setTimeout(function(){
-    if(!CALL.live||CALL.busy)return;
-    callListen();
-  },500);
+  CALL.miss=(CALL.miss||0)+1;
+  CALL.turn='you';
+  callUI();
+  if(CALL.miss>=2&&CALL.ui)CALL.ui.state.textContent='ماسمعتك — اضغط المايك واتكلم';
+  else setTimeout(function(){if(CALL.live&&CALL.turn==='you')callListen(true);},400);
 }
 
 function callTurn(text){
+  var epoch=CALL.epoch;
   var hist=CALL.msgs.filter(function(m){return m.role==='user'||m.role==='model';}).slice(-8)
     .map(function(m){return {role:m.role,text:m.text};});
   CALL.msgs.push({role:'user',text:text});
   CALL.turns++;
   if(CALL.ui){CALL.ui.state.textContent='بفكر…';CALL.ui.subEn.textContent='«'+text+'»';CALL.ui.subAr.textContent='';if(CALL.ui.subFix)CALL.ui.subFix.textContent='';}
   gem(text,CALLSYS,hist).then(function(raw){
-    if(!CALL.live)return;
+    if(!CALL.live||epoch!==CALL.epoch)return;
     var p=parseReply(raw);
     if(!p.text)throw new Error('empty');
     CALL.msgs.push({role:'model',text:p.text,ar:p.ar});
@@ -3121,24 +3280,28 @@ function callTurn(text){
       CALL.mistakes.push({said:text,fix:p.fix,why:p.why});
       if(CALL.ui&&CALL.ui.subFix)CALL.ui.subFix.textContent=p.fix?('الصح: '+p.fix):'';
     }
-    return sayLine(p.text,p.ar).then(function(){
-      if(CALL.live&&CALL.ui)CALL.ui.state.textContent='دورك… اتكلم';
-      callAutoListen();
+    if(CALL.ui){CALL.ui.subEn.textContent=p.text;CALL.ui.subAr.textContent=p.ar||'';CALL.ui.state.textContent='Alex بيتكلم…';}
+    CALL.turn='alex';callUI();
+    return callSpeak(p.text).then(function(){
+      if(!CALL.live||epoch!==CALL.epoch)return;
+      toYourTurn();
     });
   }).catch(function(e){
-    if(!CALL.live)return;
-    if(CALL.ui)CALL.ui.state.textContent='الاتصال اتقطع. جرّب تقول حاجة تاني.';
+    if(!CALL.live||epoch!==CALL.epoch)return;
+    CALL.turn='you';callUI();
+    if(CALL.ui)CALL.ui.state.textContent='الاتصال اتقطع — جرّب تقول حاجة تاني';
   });
 }
 
 function callEnd(){
   if(CALL.ended)return;
-  CALL.ended=true;CALL.live=false;
+  CALL.ended=true;CALL.live=false;CALL.turn='idle';CALL.epoch++;CALL.audioBusy=false;CALL.retry=0;
   if(CALL.timer){clearInterval(CALL.timer);CALL.timer=null;}
+  try{CALL.rec&&CALL.rec.abort();}catch(e){}
   try{W.speechSynthesis&&W.speechSynthesis.cancel();}catch(e){}
+  try{if(AUDIO_EL)AUDIO_EL.pause();}catch(e){}
   ringOff();
-  var olds=document.querySelectorAll('.callscr');
-  for(var i=0;i<olds.length;i++)olds[i].remove();
+  closeCallScreens();
   var secs=Math.floor((Date.now()-CALL.t0)/1000);
   var mm=Math.floor(secs/60),ss=secs%60;
   touchDay();
