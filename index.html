@@ -1646,7 +1646,13 @@ function settings(){
       h('button',{class:'btn ghost',onclick:()=>diagnose()},'فحص (إن وُجدت مشكلة)'),
     h('div',{class:'card gap'},
       h('b',{},'الميكروفون'),
-      h('p',{class:'hint'},SR?'مدعوم في هذا المتصفح ✓':'هذا المتصفح لا يدعم الميكروفون. افتح التطبيق من Chrome على أندرويد.')))));
+      h('p',{class:'hint'},SR?'مدعوم في هذا المتصفح ✓':'هذا المتصفح لا يدعم الميكروفون. افتح التطبيق من Chrome على أندرويد.')),
+    h('div',{class:'card gap'},
+      h('b',{},'مصدر الصور والترخيص'),
+      h('p',{class:'hint'},'الصور في التطبيق من Twemoji، نسخة jdecked، وهي مرخّصة برخصة Creative Commons Attribution 4.0 الدولية، أي CC BY 4.0.'),
+      h('p',{class:'hint'},'صُغِّرت الصور إلى 72×72 بكسل لتلائم التطبيق، وهذا تعديل مسموح به في الرخصة مع ذكر أنه حدث.'),
+      h('p',{class:'hint'},'نص الرخصة: ',h('a',{href:'https://creativecommons.org/licenses/by/4.0/',target:'_blank',rel:'noopener',dir:'ltr'},'creativecommons.org/licenses/by/4.0')),
+      h('p',{class:'hint'},'المصدر: ',h('a',{href:'https://github.com/jdecked/twemoji',target:'_blank',rel:'noopener',dir:'ltr'},'github.com/jdecked/twemoji'))))));
 }
 
 const SYSPROMPT='You are a friendly English conversation partner for an Egyptian Arabic speaker who is learning English. '
