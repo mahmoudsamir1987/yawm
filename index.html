@@ -2547,33 +2547,34 @@ function resolveSnd(tok,drill){
   return f;
 }
 function isV(t){return t&&t.length===1&&'aeiou'.indexOf(t)>=0;}
-/* بيرجّع {ar: التفسير, snd: الصوت المسؤول} */
-function explain(target,heard,drill){
+/* بيرجّع {ar: التفسير, snd: الصوت المسؤول}
+   قاعدة صارمة: مابنسمّيش صوت معيّن إلا لما الكلمة اللي سمعها تختلف عن المطلوبة
+   في الصوت ده وبس. لو الاختلاف أكبر من كده، بنقول اللي عارفينه بس. */
+function explain(target,heard,drill,near){
   var a=toks(target),b=toks(heard);
   if(!b.length)return {ar:'ماسمعتش الكلمة. قرّب الميكروفون وجرّب تاني.',snd:null};
-  var ops=align(a,b),i,o;
-  for(i=0;i<ops.length;i++){
-    o=ops[i];
-    if(o.t==='sub'&&PAIR[o.x+'>'+o.y])return {ar:PAIR[o.x+'>'+o.y],snd:resolveSnd(o.x,drill)};
+  var ops=align(a,b),edits=[],i;
+  for(i=0;i<ops.length;i++)if(ops[i].t!=='eq')edits.push(ops[i]);
+  var one=edits.length===1?edits[0]:null;
+  /* 1) كل الاختلافات استبدال واحد متكرر لصوت معروف (زي apple -> abble): ده برضه مسموح */
+  if(edits.length&&edits.length<=3){
+    var f=edits[0],same=f.t==='sub'&&!!PAIR[f.x+'>'+f.y];
+    for(i=1;same&&i<edits.length;i++){same=edits[i].t==='sub'&&edits[i].x===f.x&&edits[i].y===f.y;}
+    if(same)return {ar:PAIR[f.x+'>'+f.y],snd:resolveSnd(f.x,drill)};
   }
-  /* حشر فتحة قبل أول حرف */
-  if(a.length>1&&!isV(a[0])&&!isV(a[1])&&b.length&&isV(b[0]))
-    return {ar:'حشرت فتحة قبل أول حرف',snd:drill==='cl'?drill:'cl'};
-  /* أول حرف ضاع */
-  if(a.length>2&&b.length===a.length-1&&a.slice(1).join('')===b.join(''))
+  /* 2) فرق واحد بس في التركيب: فتحة زيادة في الأول، أو آخر حرف ضاع، أو أول حرف ضاع */
+  if(one&&one.t==='ins'&&a.length>1&&!isV(a[0])&&!isV(a[1])&&isV(one.y))
+    return {ar:'حشرت فتحة قبل أول حرف',snd:drill||'cl'};
+  if(one&&one.t==='del'&&one.i===a.length-1&&!isV(a[a.length-1]))
+    return {ar:'آخر حرف في الكلمة ضاع',snd:drill||'fin'};
+  if(one&&one.t==='del'&&one.i===0)
     return {ar:'أول حرف في الكلمة ضاع',snd:drill||'cl'};
-  /* آخر حرف ضاع */
-  if(a.length>1&&!isV(a[a.length-1])){
-    if(b.length===a.length-1&&a.slice(0,-1).join('')===b.join(''))
-      return {ar:'آخر حرف في الكلمة ضاع',snd:drill||'fin'};
-    if(b.length&&isV(b[b.length-1])&&a.slice(0,-1).join('')===b.slice(0,-1).join(''))
-      return {ar:'آخر حرف اتحول لحركة',snd:drill||'fin'};
-  }
-  /* فرق بسيط في الحركة */
-  var diff=0;
-  for(i=0;i<ops.length;i++)if(ops[i].t!=='eq')diff++;
-  if(diff<=2)return {ar:'قريبة، بس الحركة مش مضبوطة',snd:drill||null};
-  return {ar:'سمعت «'+heard+'» — دي مش «'+target+'»',snd:drill||null};
+  /* 3) المحرك سمع الكلمة الصح في بديل تاني: مش متأكدين، فمابنحكمش */
+  if(near)return {ar:'قريبة جدًا، بس المحرك مش متأكد. جرّب تاني.',snd:null};
+  /* 4) كلمة تانية خالص: بنقول اللي عارفينه من غير ما ننسب السبب لصوت */
+  var close=edits.length<=Math.max(1,Math.round(a.length*0.34))&&a[0]===b[0];
+  if(close)return {ar:'سمعت «'+heard+'»، ودي مش «'+target+'»',snd:null};
+  return {ar:'مش واضحة. اسمع الكلمة تاني وجرّب',snd:null};
 }
 
 /* ---------------- 3) محرّك التعرف على الكلام ---------------- */
@@ -2715,10 +2716,10 @@ function soundPage(id){
       heard.textContent='سمعت: '+(alts[0]||'—');
       if(ok){ver.className='verdict ok';ver.textContent='نطقك صح ✓';}
       else{
-        var d=explain(t,alts[0]||'',id);
+        var d=explain(t,alts[0]||'',id,nearMiss(t,alts));
         ver.className='verdict bad';
         ver.textContent=d.ar;
-        ver.appendChild(h('div',{class:'hint',style:'margin-top:4px'},s.tip));
+        if(d.snd)ver.appendChild(h('div',{class:'hint',style:'margin-top:4px'},s.tip));
       }
       save();
     });
@@ -2752,9 +2753,13 @@ function mkErr(err){
   if(err==='network')return 'محرك التعرف محتاج إنترنت. جرّب تاني.';
   return 'الميكروفون ماردّش. جرّب تاني.';
 }
+/* المحرك هو الحكم: بنقبل بس أول كلمة قالها، مش أي بديل تاني */
 function judgeOk(target,alts){
+  return !!(alts&&alts.length&&norm(alts[0])===norm(target));
+}
+function nearMiss(target,alts){
   var t=norm(target);
-  for(var i=0;i<alts.length;i++){if(norm(alts[i])===t)return true;}
+  for(var i=1;i<alts.length;i++){if(norm(alts[i])===t)return true;}
   return false;
 }
 
@@ -2807,12 +2812,13 @@ function drill(sndId,onlyIds){
           if(SNDBY[it.snd].est)ver.appendChild(h('div',{class:'hint',style:'margin-top:4px'},'الصوت ده المحرك مش بيقيسه بدقة، فهو عدّاها على أساس الكلمة اللي سمعها.'));
         }else{
           wrong.push(it);
-          var d=explain(it.w,alts[0]||'',it.snd);
+          var d=explain(it.w,alts[0]||'',it.snd,nearMiss(it.w,alts));
           ver.className='verdict bad';
           ver.textContent=d.ar;
-          ver.appendChild(h('div',{class:'hint',style:'margin-top:4px'},SNDBY[it.snd].tip));
           if(it.pair&&norm(alts[0]||'')===norm(it.pair))
             ver.textContent='سمعتها «'+it.pair+'». الفرق هنا في المد، والمحرك مش بيقيس الطول بدقة.';
+          else if(d.snd)
+            ver.appendChild(h('div',{class:'hint',style:'margin-top:4px'},SNDBY[it.snd].tip));
         }
         next.hidden=false;
       });
