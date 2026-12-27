@@ -235,6 +235,34 @@ overflow:hidden;font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Sego
 @media(prefers-reduced-motion:reduce){.cpulse,.cpulse::after,.cbtn.talk.on .cico{animation:none}}
 .cchg{margin-top:10px;font-size:12px;font-weight:700;color:#B9B7E0;background:rgba(255,255,255,.08);border-radius:999px;padding:6px 14px}
 
+/* ---- تشخيص الميكروفون ---- */
+.cdiag{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;
+  background:rgba(255,255,255,.14);color:#fff;border:0;font-size:19px;line-height:1;z-index:5}
+.callscr .ctop{position:relative}
+.cdiagp{position:fixed;inset:6% 4%;background:#0d1117;color:#e6edf3;border-radius:16px;z-index:9999;
+  padding:12px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.cdiagp .cdtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}
+.cdiagp .cdx{background:transparent;border:0;color:#e6edf3;font-size:22px;line-height:1}
+.cdiagp .cdhead{white-space:pre-wrap;background:#161b22;border-radius:10px;padding:8px;margin-bottom:8px}
+.cdiagp .cdbody{white-space:pre-wrap;background:#161b22;border-radius:10px;padding:8px;min-height:120px}
+.cdiagp .cdbtn{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:14px}
+/* ---- بديل الكتابة في المكالمة ---- */
+.ctype{position:fixed;left:10px;right:10px;bottom:96px;background:#151a22;border:1px solid #2b3442;
+  border-radius:14px;padding:10px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.ctypemsg{color:#c9d3e0;font-size:12.5px;margin-bottom:8px;line-height:1.45}
+.ctyperow{display:flex;gap:8px}
+.ctypein{flex:1;min-width:0;background:#0d1117;color:#fff;border:1px solid #334;border-radius:10px;
+  padding:11px 12px;font-size:16px}
+.ctypesend{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:0 16px;font-size:14px;font-weight:600}
+
+/* ---- لو السماع مش شغال في التمرين ---- */
+.micpanel{background:#2a1f14;border:1px solid #5a4327;border-radius:12px;padding:11px;margin:8px 0}
+.micpanel .mpmsg{color:#f0dcc0;font-size:13px;line-height:1.6}
+.micpanel .mprow{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.micpanel .mprow .btn{flex:1;min-width:130px;font-size:13.5px;padding:9px 10px}
+.micpanel .mpnote{color:#c9b49a;font-size:12px;margin-top:8px;line-height:1.5}
+.qdiag{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.10);color:#cfd8e3;border:0;font-size:16px;margin-left:6px}
+
 </style>
 </head>
 <body>
@@ -2437,57 +2465,57 @@ var W=window;
 /* ---------------- 1) الأصوات التسعة ---------------- */
 var SND=[
 {id:'p',k:'P / B',name:'P مقابل B',sub:'pen مش ben',
- why:'صوت الـ P مش موجود في العربي، فبنستبدله بالـ B من غير ما ناخد بالنا. الفرق بينهم حاجة واحدة: الـ B فيها اهتزاز في الزورق، والـ P مفيش.',
- mouth:'اقفل شفتيك، وبعدين افتحهم بنفخة هوا من غير صوت من الزورق. حط صوابعك على زورقك: لازم تحس بنفخة على إيدك، ومفيش اهتزاز.',
- tip:'اضغط شفتيك وأخرج نفخة هوا قوية، من غير صوت من الزورق.',
+ why:'انت غالبًا بتقول ben، لأن العربي مافيهوش P فبتاخد أقرب صوت عنده. اللي بتعمله غلط إنك بتشغّل زورقك. المطلوب: شفتيك يقفلوا وينفتحوا بهوا، والزورق ساكت.',
+ mouth:'حط إيدك قصاد بقّك وقل pen: لازم تحس بنفخة هوا. وبعدين حط صوابعك على زورقك: مفيش أي هزة.',
+ tip:'مفيش P في العربي، فخُد مرجعك من كلمة إنجليزية بتعرفها: pen يعني قلم. لو حسيت بهزة يبقى قلبتها B.',
  ex:[['pen','قلم'],['happy','سعيد']],
  words:[['pen','قلم'],['pig','خنزير'],['apple','تفاحة'],['happy','سعيد'],['park','حديقة'],['spoon','معلقة'],['pencil','قلم رصاص'],['cup','كوب'],['map','خريطة'],['speak','يتكلم']]},
 {id:'v',k:'V / F',name:'V مقابل F',sub:'van مش fan',
- why:'الـ V والـ F بيستخدموا نفس وضع الفم: الشفة السفلية تحت الأسنان العلوية. الفرق إن الـ V فيها اهتزاز في الزورق، والـ F هوا بس.',
- mouth:'حط الشفة السفلية تحت الأسنان العلوية، وخلّي الزورق يهز وانت بتقول v.',
- tip:'سنانك العلوية على شفتك السفلية، والزورق بيهز.',
+ why:'لو قلتها fan يبقى شفتك مالمستش سنانك. الـ V زي الـ F بالظبط، بس الزورق بيهز.',
+ mouth:'حط صوابعك على زورقك وقل ڤان: لازم تحس بهزة. وحط إيدك قصاد بقّك: مفيش نفخة قوية.',
+ tip:'زي ما بتقول «ڤودافون»: الشفة تحت السنان، والزورق بيهز.',
  ex:[['van','عربية نقل'],['seven','سبعة']],
  words:[['van','عربية نقل'],['very','جدًا'],['seven','سبعة'],['love','حب'],['five','خمسة'],['voice','صوت'],['heavy','تقيل'],['save','ينقذ'],['visit','يزور'],['twelve','اتناشر']]},
 {id:'th_vl',k:'TH',name:'TH في think',sub:'think مش sink',
- why:'مفيش صوت زي ده في العربي، فبنستبدله بـ S أو T. السر إن طرف لسانك لازم يبان بين سنانك.',
- mouth:'طلّع طرف لسانك شوية بين سنانك، وانفخ هوا بين اللسان والسنان من غير صوت من الزورق.',
- tip:'لسانك بين سنانك، وانفخ هوا. مش S ومش T.',
+ why:'لو قلتها sink أو tink يبقى لسانك قعد جوه بقّك. المطلوب طرف لسانك يبان شوية بين سنانك.',
+ mouth:'حط صوابعك قصاد بقّك وقل think: لازم تحس بهوا بارد على صوابعك، ومفيش هزة في زورقك.',
+ tip:'هو نفسه حرف «ث» في «ثلاثة» و«ثمن» — بس من غير صوت.',
  ex:[['think','يفكر'],['three','تلاتة']],
  words:[['think','يفكر'],['three','تلاتة'],['thanks','شكرًا'],['month','شهر'],['bath','حوض'],['healthy','صحي'],['thirty','تلاتين'],['mouth','بق'],['birthday','عيد ميلاد'],['math','رياضة']]},
 {id:'th_vd',k:'TH (this)',name:'TH في this',sub:'this مش dis',
- why:'نفس وضع اللسان بين السنان، بس الزورق بيهز. الصوت ده في this و that و the و they، وهي كلمات بتتكرر كل يوم.',
- mouth:'نفس وضع TH: لسانك بين سنانك، بس المرة دي الزورق بيهز.',
- tip:'لسانك بين سنانك، والزورق بيهز.',
+ why:'لو قلتها dis يبقى لسانك قعد جوه. نفس وضع think بالظبط، بس الزورق بيهز.',
+ mouth:'حط صوابعك على زورقك وقل this: لازم تحس بهزة، وفي نفس الوقت هوا بيعدي على سنانك.',
+ tip:'هو نفسه حرف «ذ» في «ذهب» و«ذكي».',
  ex:[['this','ده'],['mother','أم']],
  words:[['this','ده'],['that','ده'],['they','هم'],['there','هناك'],['mother','أم'],['brother','أخ'],['weather','جو'],['together','مع بعض'],['those','دول'],['another','تاني']]},
 {id:'ng',k:'NG',name:'NG في sing',sub:'sing مش sin',
- why:'الـ NG صوت واحد في آخر الكلمة، مش N وبعدها G. لو قلتها N بس، الكلمة بتتغير: sing تبقى sin.',
- mouth:'ارفع مؤخرة لسانك ناحية سقف بقّك من ورا، وخلّي الصوت يخرج من الأنف.',
- tip:'آخر الكلمة صوت واحد من الأنف، مش N ومش G.',
+ why:'لو قلتها sin يبقى قلبتها N. آخر sing صوت واحد من الأنف، مش N ومش G.',
+ mouth:'حط صوابعك على مناخيرك وقل sing: لازم تحس برعشة في صوابعك من الهوا اللي خارج من الأنف.',
+ tip:'مفيش زيه في العربي، فخُد مرجعك من sing نفسها: حس بالرعشة على مناخيرك.',
  ex:[['sing','يغني'],['morning','الصبح']],
  words:[['sing','يغني'],['ring','خاتم'],['long','طويل'],['song','أغنية'],['morning','صبح'],['running','بيجري'],['thing','حاجة'],['bring','يجيب'],['young','صغير'],['English','إنجليزي']]},
 {id:'cl',k:'ST / SP / SK',name:'حروف ورا بعض في أول الكلمة',sub:'street مش estreet',
- why:'العربي مابيبدأش الكلمة بحرفين ساكنين ورا بعض، فبنحشر بينهم فتحة صغيرة: street تبقى estreet. الإنجليزي مابيعملهاش دي.',
- mouth:'ابدأ بالـ s وكمّل على طول بالحرف اللي بعده من غير أي فتحة في النص.',
- tip:'s و t ورا بعض على طول، من غير فتحة في النص.',
+ why:'انت بتحشر فتحة بين الحرفين: إستريت. العربي مابيعملش كده، والإنجليزي بيوصل الحرفين على طول.',
+ mouth:'حط إيدك قصاد بقّك وقل street: s بعدين t على طول، من غير أي حركة في النص.',
+ tip:'زي «سبت» في العربي بسرعة، بس بـ s في الأول ومفيش فتحة بعدها.',
  ex:[['street','شارع'],['speak','يتكلم']],
  words:[['street','شارع'],['speak','يتكلم'],['school','مدرسة'],['small','صغير'],['spring','الربيع'],['start','يبدأ'],['blue','أزرق'],['clean','نضيف'],['glass','كوب'],['please','من فضلك']]},
 {id:'fin',k:'آخر الكلمة',name:'الحرف الساكن في آخر الكلمة',sub:'cat مش «كا»',
- why:'العربي بيحب ينهي الكلمة بحركة، فآخر حرف ساكن بيضعف أو يختفي: cat تطلع «كا». الإنجليزي محتاج الحرف ده مسموع.',
- mouth:'اقفل نهاية الكلمة بالحرف الساكن بوضوح، وماتضيفش حركة بعده.',
- tip:'خلّي آخر حرف مسموع بوضوح، من غير حركة بعده.',
+ why:'انت بتسيب آخر حرف: cat تطلع «كا». الإنجليزي محتاج الحرف ده يتسمع.',
+ mouth:'حط إيدك على زورقك وقل cat: لازم تحس بـ t صغيرة في الآخر، وماتضيفش حركة بعدها.',
+ tip:'زي آخر «كتاب» لما تقفل الباء، بس من غير حركة بعدها.',
  ex:[['cat','قطة'],['good','كويس']],
  words:[['cat','قطة'],['dog','كلب'],['book','كتاب'],['want','يريد'],['good','كويس'],['help','يساعد'],['work','شغل'],['night','ليل'],['food','أكل'],['stop','يقف']]},
 {id:'ship_sheep',k:'SHIP / SHEEP',name:'ship مقابل sheep',sub:'مد قصير مقابل مد طويل',est:1,
- why:'الفرق بينهم في طول المد: ship قصيرة وسريعة، sheep طويلة. العربي مابيفرقش بينهم بالشكل ده، فالكلمتين بيبقوا نفس الحاجة في الودن.',
- mouth:'ship: ابتسامة بسيطة وصوت قصير. sheep: شد الفم لجنبك وطوّل الصوت.',
- tip:'ship قصيرة، وsheep طويلة ومشدودة.',
+ why:'الكلمتين عندك نفس الحاجة في الودن، والفرق كله في طول الصوت: ship قصيرة و sheep طويلة.',
+ mouth:'ship: ابتسامة صغيرة وصوت قصير. sheep: شد الفم لجنبك وطوّل الصوت — عدّ لثنين في دماغك.',
+ tip:'زي الفرق بين «سِت» و«سيت»: واحد قصير وواحد طويل.',
  ex:[['ship','سفينة'],['sheep','خروف']],
  words:[['ship','سفينة','sheep'],['sheep','خروف','ship'],['sit','يقعد','seat'],['seat','كرسي','sit'],['fill','يملا','feel'],['feel','يحس','fill'],['live','يعيش','leave'],['leave','يسيب','live'],['cheap','رخيص','chip'],['sleep','ينام','slip']]},
 {id:'bad_bed',k:'BAD / BED',name:'bad مقابل bed',sub:'فتحة واسعة مقابل فتحة ضيقة',est:1,
- why:'الفرق بين bad و bed في شكل الفم: bad فم مفتوح واسع، bed فم أضيق شوية. الفرق صغير جدًا في الودن.',
- mouth:'bad: افتح بقّك واسع. bed: قرّب الفك وخلّي الفم أضيق.',
- tip:'bad فم واسع، وbed فم أضيق.',
+ why:'لو bad و bed طلعوا زي بعض يبقى فمك مافتحش كفاية في bad. الفرق في الفك مش في الصوت.',
+ mouth:'حط صباعك تحت دقنك وقل bad: لازم تحس بالفك بينزل. قل bed: الفك بيفضل عالي.',
+ tip:'زي الفرق بين فتحة «بَاب» وضيق «بِنت».',
  ex:[['bad','وحش'],['bed','سرير']],
  words:[['bad','وحش','bed'],['bed','سرير','bad'],['man','راجل','men'],['men','رجالة','man'],['sad','زعلان','said'],['said','قال','sad'],['bat','خفاش','bet'],['bet','يراهن','bat'],['had','كان عنده','head'],['head','راس','had']]}
 ];
@@ -2584,12 +2612,20 @@ function explain(target,heard,drill,near){
 /* ---------------- 3) محرّك التعرف على الكلام ---------------- */
 function srAlts(cb){
   var R=W.SpeechRecognition||W.webkitSpeechRecognition;
-  if(!R){cb(null,'unsupported');return null;}
+  if(!R){diagAdd('rec','API غير موجود');cb(null,'unsupported');return null;}
   var r=new R();
   r.lang='en-US';r.interimResults=false;r.maxAlternatives=4;r.continuous=false;
   var done=false,got=false;
+  r.onstart=function(){diagAdd('rec start');};
+  r.onaudiostart=function(){diagAdd('rec audiostart');};
+  r.onsoundstart=function(){diagAdd('rec soundstart');};
+  r.onspeechstart=function(){diagAdd('rec speechstart');};
+  r.onspeechend=function(){diagAdd('rec speechend');};
+  r.onsoundend=function(){diagAdd('rec soundend');};
+  r.onaudioend=function(){diagAdd('rec audioend');};
   r.onresult=function(e){
     got=true;done=true;
+    diagAdd('rec result');
     var out=[];
     try{
       var res=e.results[0];
@@ -2603,10 +2639,11 @@ function srAlts(cb){
   r.onerror=function(e){
     if(done)return;done=true;
     var k=(e&&e.error)||'error';
+    diagAdd('rec error',k);
     cb(null,(k==='no-speech'||k==='aborted')?'no-speech':k);
   };
-  r.onend=function(){if(done)return;done=true;if(!got)cb(null,'no-speech');};
-  try{r.start();}catch(e){done=true;cb(null,'busy');}
+  r.onend=function(){diagAdd('rec end');if(done)return;done=true;if(!got)cb(null,'no-speech');};
+  try{r.start();diagAdd('rec start() ok');}catch(e){diagAdd('rec start() failed',(e&&e.name)||e);done=true;cb(null,'busy');}
   return r;
 }
 
@@ -2768,6 +2805,29 @@ function nearMiss(target,alts){
 }
 
 /* ---------------- 7) التمرين ---------------- */
+
+/* ---- لو السماع مش شغال: بنقول له بصراحة، ونديله زرار يجرّب تاني، والتخطي ---- */
+function probeMic(cb){
+  ensureMic().then(function(ok){
+    if(!ok){diagAdd('probe','إذن مرفوض');cb(false,'not-allowed');return;}
+    var done=false;
+    var t=setTimeout(function(){if(done)return;done=true;cb(false,'timeout');},9000);
+    var r=srAlts(function(alts,err){
+      if(done)return;done=true;clearTimeout(t);
+      cb(!err,err||'');
+    });
+    if(!r&&!done){done=true;clearTimeout(t);cb(false,'unsupported');}
+  });
+}
+function micProblemText(err){
+  if(err==='not-allowed')return 'المتصفح مش مدّي إذن الميكروفون للتطبيق. من إعدادات Chrome: الأذونات › الميكروفون › السماح، وبعدين ارجع جرّب.';
+  if(err==='unsupported')return 'المتصفح اللي فاتح بيه التطبيق مش بيعرف يسمع الكلام. افتح اللينك من Chrome نفسه.';
+  if(err==='audio-capture')return 'الميكروفون نفسه مش متاح دلوقتي — ممكن برنامج تاني فاتحه. اقفله وجرّب تاني.';
+  if(err==='network')return 'خدمة السماع محتاجة إنترنت ومش واصلة دلوقتي. اتأكد من النت وجرّب تاني.';
+  if(err==='timeout')return 'الميكروفون فتح بس مفيش أي صوت وصل. اتأكد إن الميكروفون مش مكتوم من جنب الجهاز، وجرّب تاني.';
+  return 'السماع مش شغال دلوقتي ('+(err||'مش معروف')+').';
+}
+
 function drillWords(sndId,onlyIds){
   var pool=[];
   SND.forEach(function(s){
@@ -2781,8 +2841,11 @@ function drillWords(sndId,onlyIds){
 function drill(sndId,onlyIds){
   if(!(W.SpeechRecognition||W.webkitSpeechRecognition))
     return mount(h('div',{class:'gap'},backBar('تدريب النطق'),
-      h('div',{class:'card center gap'},h('div',{class:'big'},'يحتاج ميكروفون'),
-        h('p',{class:'hint'},'التدريب بيسمعك. افتح التطبيق من Chrome على أندرويد.'))),false);
+      h('div',{class:'card center gap'},
+        h('div',{class:'big'},'السماع مش متاح'),
+        h('p',{class:'hint'},micProblemText('unsupported')),
+        h('button',{class:'btn',onclick:function(){drill(sndId,onlyIds);}},'جرّب المايك'),
+        h('button',{class:'btn ghost',onclick:function(){go('practice');}},'رجوع'))),false);
   var list=drillWords(sndId,onlyIds);
   if(!list.length)return pronHome();
   var i=0,ok=0,wrong=[],skipped=0;
@@ -2797,16 +2860,53 @@ function drill(sndId,onlyIds){
       if(W.speechSynthesis)try{W.speechSynthesis.cancel();}catch(e){}
       skipped++;i++;step();
     }},'تخطّي الكلمة — من غير درجة');
+    var micBox=h('div',{class:'micpanel'});micBox.hidden=true;
+    var wd=null;
+    function showMicProblem(err){
+      if(dead)return;
+      micBox.hidden=false;micBox.textContent='';
+      micBox.appendChild(h('div',{class:'mpmsg'},micProblemText(err)));
+      micBox.appendChild(h('div',{class:'mprow'},
+        h('button',{class:'btn',onclick:function(){
+          micBox.appendChild(h('div',{class:'mpnote'},'بنجرب الميكروفون…'));
+          probeMic(function(ok,e2){
+            var n=micBox.querySelector('.mpnote');if(n)n.remove();
+            if(ok){
+              micBox.hidden=true;
+              ver.className='verdict ok';ver.textContent='الميكروفون شغال — اضغط اتكلم';
+            }else{
+              micBox.appendChild(h('div',{class:'mpnote'},'لسه مش شغال: '+micProblemText(e2)));
+            }
+          });
+        }},'جرّب المايك'),
+        h('button',{class:'btn ghost',onclick:function(){skip.click();}},'تخطّي الكلمة')));
+    }
     var talk=h('button',{class:'btn',onclick:function(){
       if(dead||talk.dataset.busy)return;
       talk.dataset.busy='1';talk.textContent='أسمعك… اتكلم';
-      ver.className='verdict';ver.textContent='';heard.textContent='';
+      ver.className='verdict';ver.textContent='';heard.textContent='';micBox.hidden=true;
+      if(wd)clearTimeout(wd);
+      wd=setTimeout(function(){
+        if(dead||!talk.dataset.busy)return;
+        talk.dataset.busy='';talk.textContent='اتكلم';
+        diagAdd('drill watchdog','مفيش نتيجة');
+        try{CALL.rec&&CALL.rec.abort();}catch(e){}
+        showMicProblem('timeout');
+        next.hidden=false;
+      },9000);
       srAlts(function(alts,err){
+        if(wd){clearTimeout(wd);wd=null;}
         if(dead)return;
         talk.dataset.busy='';talk.textContent='اتكلم';
         if(err){
+          var fatal=(err==='unsupported'||err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'||err==='network');
+          if(fatal){
+            ver.className='verdict bad';ver.textContent='';
+            showMicProblem(err);
+            next.hidden=false;
+            return;
+          }
           ver.className='verdict bad';ver.textContent=mkErr(err);
-          if(err==='unsupported'||err==='not-allowed')next.hidden=false;
           return;
         }
         var good=judgeOk(it.w,alts);
@@ -2835,13 +2935,14 @@ function drill(sndId,onlyIds){
     }},'اتكلم');
     mount(h('div',{class:'quiz'},
       h('div',{class:'qtop'},h('button',{class:'x',onclick:function(){go('practice');}},'خروج'),
-        h('div',{class:'bar'},h('i',{style:'width:'+(i/list.length*100)+'%'}))),
+        h('div',{class:'bar'},h('i',{style:'width:'+(i/list.length*100)+'%'})),
+        h('button',{class:'qdiag',onclick:function(){diagToggle();},title:'تشخيص'},'⋯')),
       h('p',{class:'qt'},'الكلمة '+(i+1)+' من '+list.length+' · '+SNDBY[it.snd].name),
       h('div',{class:'card center gap'},
         h('div',{class:'big',dir:'ltr'},it.w),
         h('p',{class:'mute',style:'margin:0'},it.ar),
         h('button',{class:'speak',onclick:function(){say(it.w);}},'استمع'),
-        talk,skip,heard,ver),
+        micBox,talk,skip,heard,ver),
       next),false);
     if(W.speechSynthesis)try{W.speechSynthesis.cancel();}catch(e){}
     say(it.w);
@@ -3138,6 +3239,110 @@ async function callSpeak(text){
   if(ou)await playWait(ou,spoken);
 }
 
+
+/* ================= تشخيص الميكروفون والمكالمة ================= */
+var DIAG={log:[],t0:Date.now(),perm:'?',api:null,mic:'?',panel:null};
+try{
+  DIAG.api=(W.SpeechRecognition?'SpeechRecognition':(W.webkitSpeechRecognition?'webkitSpeechRecognition':null));
+}catch(e){DIAG.api=null;}
+function diagAdd(name,val){
+  var t=Date.now()-DIAG.t0;
+  DIAG.log.push({ms:t,n:name,v:val||''});
+  if(DIAG.log.length>60)DIAG.log.shift();
+  try{diagPaint();}catch(e){}
+}
+function diagPermQuery(){
+  try{
+    if(!navigator.permissions||!navigator.permissions.query){DIAG.perm='مش مدعوم';return;}
+    navigator.permissions.query({name:'microphone'}).then(function(p){
+      DIAG.perm=p.state;
+      try{p.onchange=function(){DIAG.perm=p.state;diagPaint();};}catch(e){}
+      diagPaint();
+    }).catch(function(e){DIAG.perm='سؤال مرفوض: '+((e&&e.name)||e);diagPaint();});
+  }catch(e){DIAG.perm='خطأ';}
+}
+function diagPaint(){
+  var p=DIAG.panel;if(!p||!p.body)return;
+  var st=CALL.turn||'idle';
+  var lines=[
+    'API: '+(DIAG.api||'غير موجود'),
+    'إذن المايك: '+DIAG.perm,
+    'getUserMedia: '+(MICOK===true?'شغال':MICOK===false?'مرفوض':'لسه'),
+    'حالة المكالمة: '+st,
+    'بيسجل دلوقتي: '+((CALL.turn==='listen')?'أيوه':'لأ'),
+    'مكتوم: '+(CALL.muted?'أيوه':'لأ'),
+    'آمن (https): '+(W.isSecureContext?'أيوه':'لأ'),
+    'الصفحة: '+(location.host||'')
+  ];
+  p.head.textContent=lines.join('\n');
+  var ev=DIAG.log.slice(-14).map(function(x){return (x.ms/1000).toFixed(1)+'s  '+x.n+(x.v?('  '+x.v):'');}).join('\n');
+  p.body.textContent=ev||'(مفيش أحداث لسه)';
+}
+function diagToggle(){
+  if(DIAG.panel&&DIAG.panel.wrap){
+    try{DIAG.panel.wrap.remove();}catch(e){}
+    DIAG.panel=null;return;
+  }
+  var head=h('div',{class:'cdhead',dir:'ltr'});
+  var body=h('div',{class:'cdbody',dir:'ltr'});
+  var wrap=h('div',{class:'cdiagp'},
+    h('div',{class:'cdtop'},h('b',{},'تشخيص الميكروفون'),
+      h('button',{class:'cdx',onclick:function(){diagToggle();}},'×')),
+    head,body,
+    h('button',{class:'cdbtn',onclick:function(){
+      try{
+        var txt=wrap.innerText;
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt);}
+      }catch(e){}
+    }},'انسخ'));
+  document.body.appendChild(wrap);
+  DIAG.panel={wrap:wrap,head:head,body:body};
+  diagPermQuery();
+  diagPaint();
+  diagAdd('panel opened');
+}
+/* إذن المايك: بنطلبه صريح قبل أي تعرف، لأن Android ساعات ما بيديش أي حدث غير كده */
+var MICOK=null;
+function ensureMic(){
+  if(MICOK===true)return Promise.resolve(true);
+  var md=null;
+  try{md=navigator.mediaDevices;}catch(e){}
+  if(!md||!md.getUserMedia){diagAdd('getUserMedia','مش موجود');MICOK=false;return Promise.resolve(false);}
+  diagAdd('طلب إذن المايك');
+  return md.getUserMedia({audio:true}).then(function(st){
+    try{var ts=st.getTracks();for(var i=0;i<ts.length;i++)ts[i].stop();}catch(e){}
+    MICOK=true;diagAdd('إذن المايك','تم');return true;
+  }).catch(function(e){
+    MICOK=false;diagAdd('إذن المايك','مرفوض: '+((e&&e.name)||e));return false;
+  });
+}
+/* بديل الكتابة: لما السماع يفشل، المكالمة تكمل بالكتابة بدل ما تسكت */
+function showTypeBox(msg){
+  if(!CALL.ui||!CALL.live)return;
+  if(CALL.ui.type&&CALL.ui.type.parentNode)return;
+  var inp=h('input',{class:'ctypein',type:'text',dir:'ltr',placeholder:'اكتب ردك بالإنجليزي…',autocomplete:'off',autocapitalize:'off',spellcheck:'false'});
+  var send=function(){
+    var v=(inp.value||'').trim();
+    if(!v)return;
+    hideTypeBox();
+    CALL.turn='think';callUI();
+    callTurn(v);
+  };
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();send();}});
+  var box=h('div',{class:'ctype'},
+    h('div',{class:'ctypemsg'},msg||'مش سامعك — اكتب ردك والمكالمة تكمل'),
+    h('div',{class:'ctyperow'},inp,h('button',{class:'ctypesend',onclick:send},'ابعت')));
+  CALL.ui.scr.appendChild(box);
+  CALL.ui.type=box;
+  setTimeout(function(){try{inp.focus();}catch(e){}},80);
+}
+function hideTypeBox(){
+  if(CALL.ui&&CALL.ui.type){
+    try{CALL.ui.type.remove();}catch(e){}
+    CALL.ui.type=null;
+  }
+}
+
 function callUI(){
   var u=CALL.ui;if(!u)return;
   var t=CALL.turn;
@@ -3172,7 +3377,8 @@ function callLive(){
   }},h('span',{class:'cico',html:CIC.mute}),h('span',{},'كتم'));
   var endBtn=h('button',{class:'cbtn end',onclick:function(){callEnd();}},h('span',{class:'cico',html:CIC.hang}),h('span',{},'إنهاء'));
   var scr=h('div',{class:'callscr live'},
-    h('div',{class:'ctop'},stateEl,h('div',{class:'cscn'},sc.t),timerEl),
+    h('div',{class:'ctop'},stateEl,h('div',{class:'cscn'},sc.t),timerEl,
+      h('button',{class:'cdiag',onclick:function(){diagToggle();},title:'تشخيص'},'⋯')),
     h('div',{class:'cavwrap small'},h('div',{class:'cav',html:MASCOT})),
     h('div',{class:'cname'},'Alex'),
     h('div',{class:'ceq'},h('i'),h('i'),h('i'),h('i'),h('i'),h('i'),h('i')),
@@ -3233,14 +3439,51 @@ function callListen(auto){
   CALL.busy=true;CALL.cancel=false;
   CALL.turn='listen';
   callUI();
+  if(CALL.wd0)clearTimeout(CALL.wd0);
+  CALL.wd0=setTimeout(function(){
+    if(!CALL.live||CALL.turn!=='listen')return;
+    diagAdd('watchdog0','مفيش رد من الإذن أو المحرك');
+    CALL.busy=false;
+    try{CALL.rec&&CALL.rec.abort();}catch(e){}
+    CALL.turn='you';callUI();
+    if(CALL.ui)CALL.ui.state.textContent='ماسمعتك — اكتب ردك';
+    showTypeBox('مفيش رد من الميكروفون — اكتب ردك والمكالمة تكمل');
+  },12000);
+  ensureMic().then(function(ok){
+    if(CALL.wd0){clearTimeout(CALL.wd0);CALL.wd0=null;}
+    if(!CALL.live||CALL.turn!=='listen')return;
+    if(!ok){
+      CALL.busy=false;CALL.noMic=true;CALL.turn='you';callUI();
+      if(CALL.ui)CALL.ui.state.textContent='المايك مقفول — اكتب ردك';
+      showTypeBox('محتاج إذن الميكروفون. من إعدادات Chrome: الأذونات › الميكروفون › السماح. أو اكتب ردك هنا');
+      return;
+    }
+    startRec();
+  });
+  function startRec(){
+  if(!CALL.live||CALL.turn!=='listen')return;
+  diagAdd('فتح المايك');
+  if(CALL.wd){clearTimeout(CALL.wd);}
+  CALL.wd=setTimeout(function(){
+    if(!CALL.live||CALL.turn!=='listen')return;
+    diagAdd('watchdog','مفيش نتيجة');
+    CALL.busy=false;
+    try{CALL.rec&&CALL.rec.abort();}catch(e){}
+    CALL.turn='you';callUI();
+    if(CALL.ui)CALL.ui.state.textContent='ماسمعتك — اكتب ردك';
+    showTypeBox('مفيش صوت وصل من الميكروفون — اكتب ردك والمكالمة تكمل');
+  },9000);
   CALL.rec=srAlts(function(alts,err){
+    if(CALL.wd){clearTimeout(CALL.wd);CALL.wd=null;}
+    if(CALL.wd0){clearTimeout(CALL.wd0);CALL.wd0=null;}
     CALL.busy=false;
     if(!CALL.live)return;
     if(CALL.cancel){CALL.cancel=false;CALL.turn='you';callUI();return;}
     if(err){
-      if(err==='unsupported'||err==='not-allowed'||err==='service-not-allowed'){
+      if(err==='unsupported'||err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'||err==='network'){
         CALL.noMic=true;CALL.turn='you';callUI();
-        if(CALL.ui)CALL.ui.state.textContent='الميكروفون مش شغال — جرّب الإعدادات';
+        if(CALL.ui)CALL.ui.state.textContent='السماع مش شغال ('+err+') — اكتب ردك';
+        showTypeBox('السماع مش شغال على الجهاز ('+err+'). اكتب ردك والمكالمة تكمل عادي');
         return;
       }
       noSpeech();
@@ -3249,10 +3492,12 @@ function callListen(auto){
     try{CALL.rec&&CALL.rec.abort();}catch(e){}
     var t=(alts&&alts[0])||'';
     if(!t){noSpeech();return;}
+    hideTypeBox();
     CALL.turn='think';
     callUI();
     callTurn(t);
   });
+  }
 }
 
 function noSpeech(){
@@ -3260,7 +3505,10 @@ function noSpeech(){
   CALL.miss=(CALL.miss||0)+1;
   CALL.turn='you';
   callUI();
-  if(CALL.miss>=2&&CALL.ui)CALL.ui.state.textContent='ماسمعتك — اضغط المايك واتكلم';
+  if(CALL.miss>=2){
+    if(CALL.ui)CALL.ui.state.textContent='ماسمعتك — اكتب ردك أو اضغط المايك';
+    showTypeBox('ماسمعتك مرتين — اكتب ردك والمكالمة تكمل، أو اضغط المايك وجرّب تاني');
+  }
   else setTimeout(function(){if(CALL.live&&CALL.turn==='you')callListen(true);},400);
 }
 
@@ -3296,6 +3544,9 @@ function callTurn(text){
 function callEnd(){
   if(CALL.ended)return;
   CALL.ended=true;CALL.live=false;CALL.turn='idle';CALL.epoch++;CALL.audioBusy=false;CALL.retry=0;
+  if(CALL.wd){clearTimeout(CALL.wd);CALL.wd=null;}
+  if(CALL.wd0){clearTimeout(CALL.wd0);CALL.wd0=null;}
+  hideTypeBox();
   if(CALL.timer){clearInterval(CALL.timer);CALL.timer=null;}
   try{CALL.rec&&CALL.rec.abort();}catch(e){}
   try{W.speechSynthesis&&W.speechSynthesis.cancel();}catch(e){}
