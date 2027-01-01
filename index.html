@@ -315,6 +315,7 @@ overflow:hidden;font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Sego
 .famlab{min-width:46px;margin-inline-end:8px}
 .famen{margin-inline-end:7px}
 .famar{margin-inline-start:7px}
+.revbar{position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:9999;background:#fff3d6;color:#8a5a00;border:1px solid #f0d9a8;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.08)}
 
 </style>
 </head>
@@ -998,6 +999,25 @@ const ALIAS={g1:'g101',g2:'g112',g4:'g102',g5:'g107',g7:'g105',g8:'g109',g11:'g1
 function load(){try{const r=localStorage.getItem(KEY);if(r){const s=Object.assign(def(),JSON.parse(r));if(!s.done||typeof s.done!=='object')s.done={};if(!s.doneSig||typeof s.doneSig!=='object')s.doneSig={};return s;}}catch(e){}return def();}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 let S=load();
+/* وضع المراجعة: يفتح الدروس المقفولة للعرض بس، من غير ما يلمس التقدّم */
+let REVIEW=false;
+try{REVIEW=localStorage.getItem('yawm_review')==='1';}catch(e){}
+function isLocked(lv){return !REVIEW && lv>S.level;}
+function setReview(v){
+  REVIEW=!!v;
+  try{localStorage.setItem('yawm_review',REVIEW?'1':'0');}catch(e){}
+  reviewBanner();
+}
+function reviewBanner(){
+  let b=null;
+  try{b=document.getElementById('revbar');}catch(e){}
+  if(!REVIEW){if(b)b.remove();return;}
+  if(b)return;
+  b=document.createElement('div');
+  b.id='revbar';b.className='revbar';
+  b.textContent='وضع المراجعة — كل الدروس مفتوحة';
+  document.body.appendChild(b);
+}
 
 /* ---------- بصمة محتوى الدرس + مراجعة الإتمام ---------- */
 /* بصمة كل درس من محتواه الحالي: عدد الأسئلة والأمثلة والأخطاء الشائعة ونص الأسئلة.
@@ -1193,7 +1213,7 @@ function maybePromote(){
   }catch(e){}
 }
 function gRow(g){
-  const locked=g.lv>S.level;
+  const locked=isLocked(g.lv);
   return h('button',{class:'row'+(locked?' off':''),onclick:locked?()=>lockedToast():()=>grammar(g)},
     h('div',{},h('b',{},g.tAr),g.t===g.tAr?null:h('span',{dir:'ltr'},g.t)),
     locked?h('span',{class:'lk',html:SVG.lock}):h('span',{class:'tag'+(S.done[g.id]?' done':'')},S.done[g.id]?'تمت':'ابدأ'));
@@ -1207,7 +1227,7 @@ function unitsScreen(){
     const done=us.filter(x=>S.done[x.u.id]).length;
     parts.push(h('div',{class:'sec'},h('b',{},LV[L]),h('span',{},cntTxt(done,us.length))));
     parts.push(h('div',{class:'path'},us.map(x=>{
-      const u=x.u,isDone=!!S.done[u.id],locked=u.lv>S.level;
+      const u=x.u,isDone=!!S.done[u.id],locked=isLocked(u.lv);
       return h('button',{class:'node '+(isDone?'done':locked?'off':'on'),onclick:locked?()=>lockedToast():()=>learn(u,0)},
         h('span',{class:'dot',html:isDone?SVG.check:(locked?SVG.lock:String(x.i+1))}),
         h('div',{},h('span',{class:'t'},u.t),h('span',{class:'s'},arN(u.w.length,'كلمة','كلمات')+' · '+LV[u.lv])),
@@ -2411,6 +2431,9 @@ function progress(){
       h('div',{class:'stat'},h('b',{},S.xp),arPlural(S.xp,'نقطة','نقاط')),
       h('div',{class:'stat'},h('b',{},mastered),arPlural(mastered,'كلمة متقنة','كلمات متقنة')),
       h('div',{class:'stat'},h('b',{},Object.keys(S.done).filter(k=>k[0]==='u').length),arPlural(Object.keys(S.done).filter(k=>k[0]==='u').length,'وحدة مكتملة','وحدات مكتملة'))),
+    h('button',{class:'row',onclick:()=>{setReview(!REVIEW);progress();}},
+      h('div',{},h('b',{},'فتح كل الدروس'),h('span',{},REVIEW?'وضع المراجعة شغال — كل الدروس مفتوحة':'مقفولة زي العادي حسب مستواك')),
+      h('span',{class:'tag'+(REVIEW?' done':'')},REVIEW?'شغال':'مقفول')),
     h('button',{class:'btn ghost',onclick:placement},'أعد اختبار المستوى'),
     h('button',{class:'btn ghost',onclick:()=>{const t=JSON.stringify(S);try{navigator.clipboard.writeText(t);alert('تم النسخ. احفظه في مكان آمن.');}catch(e){prompt('انسخ هذا النص واحفظه:',t);}}},'نسخ نسخة احتياطية'),
     h('button',{class:'btn ghost',onclick:()=>{const t=prompt('الصق النسخة الاحتياطية هنا:');if(!t)return;try{const o=JSON.parse(t);if(o&&typeof o==='object'){S=Object.assign(def(),o);reconcileDone();save();go('progress');return;}}catch(e){}alert('النص غير صالح.');}},'استعادة من نسخة'),btn));
@@ -2540,6 +2563,7 @@ function runQuiz(items,cb){
 try{if(reconcileDone()>0)save();}catch(e){}
 try{alignGuides();}catch(e){}
 go('home');
+try{reviewBanner();}catch(e){}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 
