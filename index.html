@@ -316,6 +316,13 @@ overflow:hidden;font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Sego
 .famen{margin-inline-end:7px}
 .famar{margin-inline-start:7px}
 .revbar{display:block;margin:10px 0 2px;background:#fff3d6;color:#8a5a00;border:1px solid #f0d9a8;border-radius:12px;padding:7px 12px;font-size:12.5px;font-weight:800;text-align:center}
+.jnum{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:999px;background:#eef0f6;color:#5b6478;font-size:12.5px;font-weight:800;flex:none}
+.jnum.done{background:#e6f6ee;color:#1f7a4d}
+.jnum.now{background:#7C6BFF;color:#fff}
+.jcard{background:linear-gradient(135deg,#7C6BFF,#9A8CFF);color:#fff}
+.jcard .ct b{color:#fff}
+.jcard .ct span{color:rgba(255,255,255,.85)}
+.jcard .go{background:rgba(255,255,255,.22);color:#fff}
 
 </style>
 </head>
@@ -1077,10 +1084,10 @@ function mount(node,showNav=true){
   nav.style.display=showNav?'flex':'none';window.scrollTo(0,0);
 }
 let tab='home';
-const SUBTAB={chat:'practice',review:'practice',progress:'me',settings:'me',units:'learn',glist:'learn',words:'learn'};
+const SUBTAB={chat:'practice',review:'practice',progress:'me',settings:'me',units:'learn',glist:'learn',words:'learn',journey:'learn'};
 function go(t){
   tab=t;
-  const f={home,learn:learnTab,practice:practiceTab,me:meTab,review:reviewTab,progress,chat,settings,units:unitsScreen,glist:grammarScreen,words:wordsScreen}[t];
+  const f={home,learn:learnTab,practice:practiceTab,me:meTab,review:reviewTab,progress,chat,settings,units:unitsScreen,glist:grammarScreen,words:wordsScreen,journey:journeyScreen}[t];
   if(f)f();
   const lit=SUBTAB[t]||t;
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===lit));
@@ -1136,6 +1143,9 @@ function home(){
       h('div',{class:'dial',style:'background:conic-gradient(#7C6BFF 0 '+pct+'%,rgba(255,255,255,.13) '+pct+'% 100%)'},h('i',{},pct+'%')),
       h('div',{class:'gt'},h('b',{},'هدف اليوم'),
         h('span',{},pct>=100?'أنجزت هدفك اليوم. أحسنت!':('متبقٍ '+(goal-xp)+' XP ليتحقق هدفك.'))))];
+  parts.push(h('button',{class:'cont jcard',onclick:()=>go('journey')},
+    h('div',{class:'ct'},h('b',{},'الرحلة'),h('span',{},jNextIdx()<0?'خلصت الرحلة كلها':('خطوة '+(jNextIdx()+1)+' من '+JOURNEY.length+' · مسار مرتّب من أول كلمة'))),
+    h('span',{class:'go'},cntTxt(JOURNEY.filter(jDone).length,JOURNEY.length))));
   if(rec)parts.push(h('div',{class:'sec'},h('b',{},'أكمل من حيث توقفت')));
   if(rec)parts.push(h('div',{class:'cont'},
       ico('book'),
@@ -1173,9 +1183,13 @@ function learnTab(){
   const card=(t,s,meta,fn)=>h('button',{class:'cont',onclick:fn},
     h('div',{class:'ct'},h('b',{},t),h('span',{},s)),
     h('span',{class:'go'},meta));
+  const jd=JOURNEY.filter(jDone).length, jn=jNextIdx();
   mount(h('div',{},
     topbar(),
     h('div',{class:'sec'},h('b',{},'اتعلّم'),h('span',{},LV[S.level])),
+    h('button',{class:'cont jcard',onclick:()=>go('journey')},
+      h('div',{class:'ct'},h('b',{},'ابدأ الرحلة'),h('span',{},jn<0?'خلصت الرحلة كلها':'الخطوة الجاية: '+(jn+1)+' من '+JOURNEY.length)),
+      h('span',{class:'go'},cntTxt(jd,JOURNEY.length))),
     card('الوحدات','كلمات جديدة وتمارين قصيرة على كل وحدة',cntTxt(doneUnits,UNITS.length),()=>go('units')),
     card('القواعد','دروس القواعد مشروحة بالعربي والإنجليزي',cntTxt(doneG,GGR.length),()=>go('glist')),
     card('الكلمات','كلمات كل وحدة مع شرحها في مكان واحد',cntTxt(doneV,GVO.length),()=>go('words'))
@@ -1219,8 +1233,33 @@ function maybePromote(){
 function gRow(g){
   const locked=isLocked(g.lv);
   return h('button',{class:'row'+(locked?' off':''),onclick:locked?()=>lockedToast():()=>grammar(g)},
-    h('div',{},h('b',{},g.tAr),g.t===g.tAr?null:h('span',{dir:'ltr'},g.t)),
+    h('div',{},h('b',{},g.tAr),h('span',{},LV[g.lv]+(g.t===g.tAr?'':' · '+g.t))),
     locked?h('span',{class:'lk',html:SVG.lock}):h('span',{class:'tag'+(S.done[g.id]?' done':'')},S.done[g.id]?'تمت':'ابدأ'));
+}
+
+/* ===== الرحلة: مسار واحد مرتّب بيخلط الوحدات والقواعد ===== */
+const JOURNEY=['u1','g101','u10','g103','u9','g102','u2','g0','u31','g104','u3','g105','u12','g106','g16','u4','g111','u14','g110','u11','g18','u15','g17','u13','g107','g108','u5','g109','u7','u20','g112','u6','g22','u8','g20','u16','g19','g23','u30','g9','u17','g21','u19','g24','u18','g25','w1','w2','w3','w4','w5','w6','w7','w8','w9','w10','w11','w12','w13','w14','g3','u23','g26','u25','g27','u26','g29','u22','g28','u21','g30','u24','g33','u27','g32','u29','g6','u28','g31','g10'];
+function jFind(id){
+  if(id[0]==='u'){const u=UNITS.find(x=>x.id===id);return u?{id:id,kind:'u',t:u.t,lv:u.lv,go:function(){learn(u,0);}}:null;}
+  const g=GLESSONS.find(x=>x.id===id);return g?{id:id,kind:'g',t:g.tAr,lv:g.lv,go:function(){grammar(g);}}:null;
+}
+function jDone(id){return !!S.done[id];}
+function jNextIdx(){for(let i=0;i<JOURNEY.length;i++){if(!jDone(JOURNEY[i]))return i;}return -1;}
+function jOpen(i){if(REVIEW)return true;if(i===0)return true;return jDone(JOURNEY[i-1]);}
+function journeyScreen(){
+  const parts=[subBar('الرحلة')];
+  const nx=jNextIdx();
+  const done=JOURNEY.filter(jDone).length;
+  parts.push(h('div',{class:'sec'},h('b',{},'خطوة بخطوة'),h('span',{},cntTxt(done,JOURNEY.length))));
+  JOURNEY.forEach(function(id,i){
+    const it=jFind(id);if(!it)return;
+    const dn=jDone(id),open=jOpen(i);
+    parts.push(h('button',{class:'row'+(open?'':' off'),onclick:open?it.go:()=>lockedToast()},
+      h('span',{class:'jnum'+(dn?' done':'')+(i===nx?' now':'')},String(i+1)),
+      h('div',{},h('b',{},it.t),h('span',{},(it.kind==='u'?'وحدة':'قاعدة')+' · '+LV[it.lv])),
+      dn?h('span',{class:'tag done'},'تمت'):(open?h('span',{class:'tag'},'ابدأ'):h('span',{class:'lk',html:SVG.lock}))));
+  });
+  mount(h('div',{},...parts));
 }
 function unitsScreen(){
   if(S.level===null)return go('home');
