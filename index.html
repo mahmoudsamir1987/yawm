@@ -3620,13 +3620,20 @@ function callUI(){
   u.mic.classList.toggle('ready',t==='you');
   u.mic.classList.toggle('wait',t!=='you'&&t!=='listen');
   try{u.mic.disabled=(t!=='you'&&t!=='listen');}catch(e){}
-  if(u.lbl)u.lbl.textContent=(t==='listen'?'بسمعك':t==='you'?'دورك':'اتكلم');
+  var recNow=(t==='listen'&&!!AUTOARM.stop);
+  if(u.lbl)u.lbl.textContent=recNow?'ابعت':(t==='listen'?'بسمعك':t==='you'?'دورك':'اتكلم');
   u.state.className='cstate'+(t==='you'?' your':'');
-  u.state.textContent=(t==='alex')?'Alex بيتكلم…':(t==='you')?'دورك — اتكلم':(t==='listen')?'بسمعك… اتكلم دلوقتي':(t==='think')?'بفكر…':'متصل';
+  u.state.textContent=(t==='alex')?'Alex بيتكلم…'
+    :(t==='you')?'دورك — اتكلم'
+    :(t==='listen')?(recNow?('بسمعك… باقي '+Math.max(0,AUTOARM.left)+' ثواني — دوس المايك عشان تبعت'):'بسمعك… اتكلم دلوقتي')
+    :(t==='transcribe')?'بفرّغ اللي قلته…'
+    :(t==='type')?'اكتب ردك تحت'
+    :(t==='think')?'بفكر…':'متصل';
   u.scr.classList.toggle('speaking',t==='alex');
 }
 
 function callLive(){
+  AUTOARM.off=false;AUTOARM.miss=0;AUTOARM.left=0;if(AUTOARM.timer){clearInterval(AUTOARM.timer);AUTOARM.timer=null;}
   CALL.live=true;CALL.ended=false;CALL.msgs=[];CALL.turns=0;CALL.mistakes=[];CALL.busy=false;
   CALL.miss=0;CALL.noMic=false;CALL.epoch++;CALL.turn='alex';CALL.audioBusy=false;CALL.retry=0;
   CALL.t0=Date.now();
@@ -3675,6 +3682,27 @@ function callLive(){
   });
 }
 
+/* ===== دورة المكالمة: بعد ما Alex يخلص، بنسلّح الدور اللي بعده لوحده ===== */
+var AUTOARM={left:0,timer:null,stop:null,off:false,miss:0};
+function stopCallAudio(){
+  try{W.speechSynthesis&&W.speechSynthesis.cancel();}catch(e){}
+  try{if(AUDIO_EL){AUDIO_EL.pause();}}catch(e){}
+  CALL.audioBusy=false;
+}
+function recTurn(ms){
+  return new Promise(function(res,rej){
+    var fin=0;
+    function done(){
+      if(fin)return;fin=1;
+      AUTOARM.stop=null;
+      Promise.resolve(W.stopRec()).then(res,rej);
+    }
+    AUTOARM.stop=done;
+    Promise.resolve(W.startRec()).then(function(){
+      setTimeout(done,ms);
+    },function(e){fin=1;AUTOARM.stop=null;rej(e);});
+  });
+}
 function toYourTurn(){
   if(!CALL.live)return;
   CALL.miss=0;
@@ -3682,14 +3710,82 @@ function toYourTurn(){
   callUI();
   callBeep();
   setTimeout(function(){
-    if(CALL.live&&CALL.turn==='you'&&!CALL.muted)callListen(true);
+    if(!CALL.live||CALL.turn!=='you'||CALL.muted)return;
+    if(AUTOARM.off){CALL.turn='type';callUI();showTypeBox('اكتب ردك — الميكروفون مش بيسجل كويس');return;}
+    armTurn();
   },600);
+}
+function armTurn(){
+  if(!CALL.live)return;
+  if(CALL.muted){CALL.turn='you';callUI();return;}
+  if(srBroken())return armRecTurn();
+  callListen(true);
+}
+function armRecTurn(){
+  if(!CALL.live)return;
+  if(RECFALLBACK.busy)return;
+  if(!(GQKEY||GKEY)){CALL.turn='type';callUI();showTypeBox('اكتب ردك — التسجيل محتاج مفتاح');return;}
+  RECFALLBACK.busy=true;
+  var epoch=CALL.epoch;
+  stopCallAudio();
+  CALL.turn='listen';CALL.busy=false;
+  AUTOARM.left=7;
+  callUI();
+  if(AUTOARM.timer)clearInterval(AUTOARM.timer);
+  AUTOARM.timer=setInterval(function(){
+    if(!CALL.live||epoch!==CALL.epoch){clearInterval(AUTOARM.timer);AUTOARM.timer=null;return;}
+    AUTOARM.left--;
+    if(AUTOARM.left<=0){clearInterval(AUTOARM.timer);AUTOARM.timer=null;return;}
+    callUI();
+  },1000);
+  recTurn(7000).then(function(wav){
+    if(AUTOARM.timer){clearInterval(AUTOARM.timer);AUTOARM.timer=null;}
+    if(!CALL.live||epoch!==CALL.epoch){RECFALLBACK.busy=false;return;}
+    CALL.turn='transcribe';callUI();
+    return Promise.resolve(W.transcribe(wav)).then(function(t){
+      RECFALLBACK.busy=false;
+      if(!CALL.live||epoch!==CALL.epoch)return;
+      var txt=String(t||'').trim();
+      if(txt){
+        AUTOARM.miss=0;
+        diagAdd('التسجيل سمع',txt.slice(0,50));
+        hideTypeBox();
+        CALL.turn='think';callUI();
+        callTurn(txt);
+      }else{
+        AUTOARM.miss++;
+        diagAdd('تسجيل فاضي',String(AUTOARM.miss));
+        if(AUTOARM.miss>=2){
+          AUTOARM.off=true;
+          CALL.turn='type';callUI();
+          showTypeBox('ماسمعتك مرتين — اكتب ردك، أو دوس المايك وجرّب تاني');
+        }else{
+          CALL.turn='you';callUI();
+          if(CALL.ui)CALL.ui.state.textContent='ماسمعتك — دوس المايك وجرّب تاني';
+          setTimeout(function(){if(CALL.live&&CALL.turn==='you')armRecTurn();},700);
+        }
+      }
+    });
+  }).catch(function(e){
+    if(AUTOARM.timer){clearInterval(AUTOARM.timer);AUTOARM.timer=null;}
+    RECFALLBACK.busy=false;
+    diagAdd('التسجيل فشل',(e&&e.message)||String(e));
+    if(!CALL.live)return;
+    CALL.turn='type';callUI();
+    showTypeBox('تسجيل الصوت مش شغال — اكتب ردك والمكالمة تكمل');
+  });
 }
 
 function callMicTap(){
   if(!CALL.live)return;
-  if(CALL.turn==='listen'){CALL.cancel=true;try{CALL.rec&&CALL.rec.abort();}catch(e){}return;}
+  if(CALL.turn==='listen'){
+    if(AUTOARM.stop){AUTOARM.stop();return;}
+    CALL.cancel=true;try{CALL.rec&&CALL.rec.abort();}catch(e){}
+    return;
+  }
+  if(CALL.turn==='type'){AUTOARM.off=false;AUTOARM.miss=0;hideTypeBox();armRecTurn();return;}
   if(CALL.turn!=='you')return;
+  if(srBroken()){AUTOARM.off=false;AUTOARM.miss=0;armRecTurn();return;}
   callListen(false);
 }
 
@@ -3879,6 +3975,8 @@ function callEnd(){
   if(CALL.wd0){clearTimeout(CALL.wd0);CALL.wd0=null;}
   hideTypeBox();
   if(CALL.timer){clearInterval(CALL.timer);CALL.timer=null;}
+  if(AUTOARM.timer){clearInterval(AUTOARM.timer);AUTOARM.timer=null;}
+  try{if(AUTOARM.stop)AUTOARM.stop();}catch(e){}
   try{CALL.rec&&CALL.rec.abort();}catch(e){}
   try{W.speechSynthesis&&W.speechSynthesis.cancel();}catch(e){}
   try{if(AUDIO_EL)AUDIO_EL.pause();}catch(e){}
@@ -3998,6 +4096,12 @@ W.micLevelTest=micLevelTest;
 W.srCfgStr=function(){return srCfgStr();};
 W.srReset=function(){try{W.localStorage.removeItem('yawm.srbroken');W.localStorage.removeItem('yawm.srcfg');}catch(e){}};
 W.callRecFallback=callRecFallback;
+W.armRecTurn=armRecTurn;
+W.toYourTurn=toYourTurn;
+W.callState=function(){return {turn:CALL.turn,live:CALL.live,off:AUTOARM.off,miss:AUTOARM.miss,left:AUTOARM.left,rec:!!AUTOARM.stop};};
+W.__call=CALL;
+W.callLive=callLive;
+W.callEnd=callEnd;
 
 })();
 
