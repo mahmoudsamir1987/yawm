@@ -315,7 +315,7 @@ overflow:hidden;font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Sego
 .famlab{min-width:46px;margin-inline-end:8px}
 .famen{margin-inline-end:7px}
 .famar{margin-inline-start:7px}
-.revbar{position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:9999;background:#fff3d6;color:#8a5a00;border:1px solid #f0d9a8;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.revbar{display:block;margin:10px 0 2px;background:#fff3d6;color:#8a5a00;border:1px solid #f0d9a8;border-radius:12px;padding:7px 12px;font-size:12.5px;font-weight:800;text-align:center}
 
 </style>
 </head>
@@ -1006,17 +1006,17 @@ function isLocked(lv){return !REVIEW && lv>S.level;}
 function setReview(v){
   REVIEW=!!v;
   try{localStorage.setItem('yawm_review',REVIEW?'1':'0');}catch(e){}
-  reviewBanner();
+  try{go(tab);}catch(e){}
 }
 function reviewBanner(){
-  let b=null;
-  try{b=document.getElementById('revbar');}catch(e){}
-  if(!REVIEW){if(b)b.remove();return;}
-  if(b)return;
-  b=document.createElement('div');
+  const b=document.createElement('div');
   b.id='revbar';b.className='revbar';
   b.textContent='وضع المراجعة — كل الدروس مفتوحة';
-  document.body.appendChild(b);
+  return b;
+}
+function reviewBar(){
+  if(!REVIEW)return null;
+  return reviewBanner();
 }
 
 /* ---------- بصمة محتوى الدرس + مراجعة الإتمام ---------- */
@@ -1071,7 +1071,11 @@ const sessionScore=()=>{const solved=new Set();return {accept:id=>solved.add(id)
 
 /* ---------- العرض ---------- */
 const app=$('#app'),nav=$('#nav');
-function mount(node,showNav=true){app.replaceChildren(node);nav.style.display=showNav?'flex':'none';window.scrollTo(0,0);}
+function mount(node,showNav=true){
+  app.replaceChildren(node);
+  try{const rb=reviewBar();if(rb)app.insertBefore(rb,app.firstChild);}catch(e){}
+  nav.style.display=showNav?'flex':'none';window.scrollTo(0,0);
+}
 let tab='home';
 const SUBTAB={chat:'practice',review:'practice',progress:'me',settings:'me',units:'learn',glist:'learn',words:'learn'};
 function go(t){
@@ -2563,7 +2567,6 @@ function runQuiz(items,cb){
 try{if(reconcileDone()>0)save();}catch(e){}
 try{alignGuides();}catch(e){}
 go('home');
-try{reviewBanner();}catch(e){}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 
