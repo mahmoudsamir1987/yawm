@@ -3705,6 +3705,8 @@ function recTurn(ms){
 }
 function toYourTurn(){
   if(!CALL.live)return;
+  if(CALL.speakWd){clearTimeout(CALL.speakWd);CALL.speakWd=null;}
+  if(CALL.turn==='you'||CALL.turn==='listen'||CALL.turn==='type')return;
   CALL.miss=0;
   CALL.turn='you';
   callUI();
@@ -3957,6 +3959,14 @@ function callTurn(text){
     }
     if(CALL.ui){CALL.ui.subEn.textContent=p.text;CALL.ui.subAr.textContent=p.ar||'';CALL.ui.state.textContent='Alex بيتكلم…';}
     CALL.turn='alex';callUI();
+    if(CALL.speakWd){clearTimeout(CALL.speakWd);}
+    CALL.speakWd=setTimeout(function(){
+      CALL.speakWd=null;
+      if(!CALL.live||CALL.turn!=='alex')return;
+      diagAdd('watchdog الصوت','الصوت علّق — بنكمل');
+      stopCallAudio();
+      toYourTurn();
+    },14000);
     return callSpeak(p.text).then(function(){
       if(!CALL.live||epoch!==CALL.epoch)return;
       toYourTurn();
@@ -3976,6 +3986,7 @@ function callEnd(){
   hideTypeBox();
   if(CALL.timer){clearInterval(CALL.timer);CALL.timer=null;}
   if(AUTOARM.timer){clearInterval(AUTOARM.timer);AUTOARM.timer=null;}
+  if(CALL.speakWd){clearTimeout(CALL.speakWd);CALL.speakWd=null;}
   try{if(AUTOARM.stop)AUTOARM.stop();}catch(e){}
   try{CALL.rec&&CALL.rec.abort();}catch(e){}
   try{W.speechSynthesis&&W.speechSynthesis.cancel();}catch(e){}
