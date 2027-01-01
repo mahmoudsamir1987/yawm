@@ -1246,6 +1246,13 @@ function jFind(id){
 function jDone(id){return !!S.done[id];}
 function jNextIdx(){for(let i=0;i<JOURNEY.length;i++){if(!jDone(JOURNEY[i]))return i;}return -1;}
 function jOpen(i){if(REVIEW)return true;if(i===0)return true;return jDone(JOURNEY[i-1]);}
+function jToast(msg){
+  try{
+    const t=document.createElement('div');t.className='toast';t.textContent=msg;
+    document.body.appendChild(t);
+    setTimeout(function(){try{t.remove();}catch(e){}},3200);
+  }catch(e){}
+}
 function journeyScreen(){
   const parts=[subBar('الرحلة')];
   const nx=jNextIdx();
@@ -1254,7 +1261,11 @@ function journeyScreen(){
   JOURNEY.forEach(function(id,i){
     const it=jFind(id);if(!it)return;
     const dn=jDone(id),open=jOpen(i);
-    parts.push(h('button',{class:'row'+(open?'':' off'),onclick:open?it.go:()=>lockedToast()},
+    parts.push(h('button',{class:'row'+(open?'':' off'),onclick:open?it.go:()=>{
+      if(REVIEW)return it.go();
+      const pv=jFind(JOURNEY[i-1]);
+      jToast('لازم تخلص الخطوة اللي قبلها الأول: '+(pv?pv.t:''));
+    }},
       h('span',{class:'jnum'+(dn?' done':'')+(i===nx?' now':'')},String(i+1)),
       h('div',{},h('b',{},it.t),h('span',{},(it.kind==='u'?'وحدة':'قاعدة')+' · '+LV[it.lv])),
       dn?h('span',{class:'tag done'},'تمت'):(open?h('span',{class:'tag'},'ابدأ'):h('span',{class:'lk',html:SVG.lock}))));
