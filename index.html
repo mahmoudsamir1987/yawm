@@ -2730,7 +2730,7 @@ function srAlts(cb,cfgIn){
   var r=new R();
   if(cfg.lang)r.lang=cfg.lang;
   r.interimResults=!!cfg.interim;r.maxAlternatives=4;r.continuous=!!cfg.continuous;
-  var held=null;
+  var held=null,audioSeen=false,deadT=null;
   function releaseHold(){
     if(!held)return;
     try{var ts=held.getTracks();for(var i=0;i<ts.length;i++)ts[i].stop();}catch(e){}
@@ -2738,7 +2738,7 @@ function srAlts(cb,cfgIn){
   }
   var done=false,got=false;
   r.onstart=function(){diagAdd('rec start');};
-  r.onaudiostart=function(){diagAdd('rec audiostart');};
+  r.onaudiostart=function(){audioSeen=true;diagAdd('rec audiostart');};
   r.onsoundstart=function(){diagAdd('rec soundstart');};
   r.onspeechstart=function(){diagAdd('rec speechstart');};
   r.onspeechend=function(){diagAdd('rec speechend');};
@@ -2746,6 +2746,7 @@ function srAlts(cb,cfgIn){
   r.onaudioend=function(){diagAdd('rec audioend');};
   r.onresult=function(e){
     got=true;done=true;
+    clearDead();
     diagAdd('rec result');
     releaseHold();
     var out=[];
@@ -2760,15 +2761,25 @@ function srAlts(cb,cfgIn){
   };
   r.onerror=function(e){
     if(done)return;done=true;
+    clearDead();
     var k=(e&&e.error)||'error';
     diagAdd('rec error',k);
     releaseHold();
     cb(null,(k==='no-speech'||k==='aborted')?'no-speech':k);
   };
-  r.onend=function(){diagAdd('rec end');releaseHold();if(done)return;done=true;if(!got)cb(null,'no-speech');};
+  r.onend=function(){clearDead();diagAdd('rec end');releaseHold();if(done)return;done=true;if(!got)cb(null,'no-speech');};
   function go(){
-    try{r.start();diagAdd('rec start() ok');}catch(e){diagAdd('rec start() failed',(e&&e.name)||e);done=true;releaseHold();cb(null,'busy');}
+    try{r.start();diagAdd('rec start() ok');}catch(e){diagAdd('rec start() failed',(e&&e.name)||e);done=true;releaseHold();cb(null,'busy');return;}
+    if(deadT)clearTimeout(deadT);
+    deadT=setTimeout(function(){
+      deadT=null;
+      if(done||audioSeen)return;
+      diagAdd('مفيش التقاط صوت','خدمة الكلام مش بتبدأ');
+      try{r.abort();}catch(e){}
+      if(!done){done=true;releaseHold();cb(null,'no-audio-events');}
+    },2200);
   }
+  function clearDead(){if(deadT){clearTimeout(deadT);deadT=null;}}
   if(cfg.hold){
     var md=null;try{md=navigator.mediaDevices;}catch(e){}
     if(md&&md.getUserMedia){
@@ -2974,10 +2985,12 @@ function soundPage(id){
     if(tryBtn.dataset.busy)return;
     tryBtn.dataset.busy='1';tryBtn.textContent='أسمعك… اتكلم';
     heard.textContent='';ver.className='verdict';ver.textContent='';
-    srAlts(function(alts,err){
+    drillHear(function(alts,err,viaRec){
       tryBtn.dataset.busy='';tryBtn.textContent='جرّب تقول الكلمة';
+      if(viaRec&&!err)heard.textContent='سجلت صوتك وفرّغته';
       if(err){ver.className='verdict bad';ver.textContent=mkErr(err);return;}
       var t=s.ex[0][0],ok=judgeOk(t,alts);
+      if(!ok&&viaRec&&alts&&alts.length&&norm(alts[0]).indexOf(norm(t))>=0)ok=true;
       var stt=statOf(id);stt.n++;if(ok)stt.ok++;
       noteWord(t,ok,'drill');
       heard.textContent='سمعت: '+(alts[0]||'—');
@@ -3013,7 +3026,35 @@ function soundPage(id){
     h('button',{class:'btn',onclick:function(){drill(id);}},'ابدأ التمرين · ١٠ كلمات'),
     h('div',{style:'height:8px'})));
 }
+/* في التمرين: لو التعرف ميت، نسجل ونفرّغ بدل ما نقول «ماردّش» */
+function drillHear(cb){
+  if(srBroken()){diagAdd('التمرين','تسجيل بدل التعرف');return drillRecHear(cb);}
+  srAlts(function(alts,err){
+    if(err==='no-audio-events'){
+      try{W.localStorage.setItem('yawm.srbroken','2');}catch(e){}
+      diagAdd('التعرف مش شغال','تسجيل بدل التعرف');
+      return drillRecHear(cb);
+    }
+    cb(alts,err,false);
+  });
+}
+function drillRecHear(cb){
+  if(!(GQKEY||GKEY))return cb(null,'no-audio-events',true);
+  var p=null;
+  try{p=W.recordWav(3500);}catch(e){p=Promise.reject(e);}
+  Promise.resolve(p).then(function(wav){
+    return Promise.resolve(W.transcribe(wav)).then(function(t){
+      var txt=String(t||'').trim();
+      if(!txt)return cb(null,'no-speech',true);
+      cb([txt],null,true);
+    });
+  }).catch(function(e){
+    diagAdd('التسجيل فشل',(e&&e.message)||String(e));
+    cb(null,'no-audio-events',true);
+  });
+}
 function mkErr(err){
+  if(err==='no-audio-events')return 'التعرف على الكلام مش شغال على الموبايل ده، والتسجيل مش قادر يشتغل. جرّب من المحادثة بالكتابة.';
   if(err==='no-speech')return 'ماسمعتش حاجة. قرّب الميكروفون وجرّب تاني.';
   if(err==='not-allowed'||err==='service-not-allowed')return 'لازم تسمح للميكروفون من المتصفح، وبعدين اضغط تاني.';
   if(err==='unsupported')return 'المتصفح ده مابيدعمش التعرف على الكلام. افتح التطبيق من Chrome على أندرويد.';
@@ -3046,6 +3087,7 @@ function probeMic(cb){
   });
 }
 function micProblemText(err){
+  if(err==='no-audio-events')return 'التعرف على الكلام مش شغال على الموبايل ده (خدمة الكلام مش بتبدأ تسجيل). التطبيق بيسجل صوتك ويفرّغه في التمرين والمكالمة بدل منه.';
   if(err==='not-allowed')return 'المتصفح مش مدّي إذن الميكروفون للتطبيق. من إعدادات Chrome: الأذونات › الميكروفون › السماح، وبعدين ارجع جرّب.';
   if(err==='unsupported')return 'المتصفح اللي فاتح بيه التطبيق مش بيعرف يسمع الكلام. افتح اللينك من Chrome نفسه.';
   if(err==='audio-capture')return 'الميكروفون نفسه مش متاح دلوقتي — ممكن برنامج تاني فاتحه. اقفله وجرّب تاني.';
@@ -3125,7 +3167,8 @@ function drill(sndId,onlyIds){
         if(dead)return;
         talk.dataset.busy='';talk.textContent='اتكلم';
         if(err){
-          var fatal=(err==='unsupported'||err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'||err==='network');
+          var fatal=(err==='unsupported'||err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'||err==='network'||err==='no-audio-events');
+          if(err==='no-audio-events'){try{W.localStorage.setItem('yawm.srbroken','2');}catch(e){}}
           if(fatal){
             ver.className='verdict bad';ver.textContent='';
             showMicProblem(err);
@@ -3760,6 +3803,14 @@ function callListen(auto){
     if(!CALL.live)return;
     if(CALL.cancel){CALL.cancel=false;CALL.turn='you';callUI();return;}
     if(err){
+      if(err==='no-audio-events'){
+        try{W.localStorage.setItem('yawm.srbroken','2');}catch(e){}
+        diagAdd('التعرف مش شغال','هسجل صوتك بدل منه');
+        CALL.turn='listen';callUI();
+        if(CALL.ui)CALL.ui.state.textContent='التعرف على الكلام مش شغال على الموبايل ده — هسجل صوتك';
+        callRecFallback('no-audio-events');
+        return;
+      }
       if(err==='unsupported'||err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'||err==='network'){
         CALL.noMic=true;CALL.turn='you';callUI();
         if(CALL.ui)CALL.ui.state.textContent='السماع مش شغال ('+err+') — اكتب ردك';
