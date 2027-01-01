@@ -2658,11 +2658,43 @@ function explain(target,heard,drill,near){
 }
 
 /* ---------------- 3) محرّك التعرف على الكلام ---------------- */
-function srAlts(cb){
+/* إعدادات التعرف: بتتغيّر من اختبار المايك في لوحة التشخيص وبتتحفظ على الجهاز */
+var SRCFG={continuous:false,lang:'en-US',interim:false,hold:false};
+try{
+  var _scfg=W.localStorage.getItem('yawm.srcfg');
+  if(_scfg){var _so=JSON.parse(_scfg);for(var _sk in _so){if(_sk in SRCFG)SRCFG[_sk]=_so[_sk];}}
+}catch(e){}
+function srSaveCfg(c){
+  for(var k in c){if(k in SRCFG)SRCFG[k]=c[k];}
+  try{W.localStorage.setItem('yawm.srcfg',JSON.stringify(SRCFG));}catch(e){}
+  try{W.localStorage.removeItem('yawm.srbroken');}catch(e){}
+}
+function srCfgStr(c){
+  c=c||SRCFG;
+  return 'continuous='+(c.continuous?'true':'false')+', lang='+(c.lang||'افتراضي')+', interim='+(c.interim?'true':'false')+(c.hold?', mic=متمسوك':'');
+}
+function srBroken(){try{return +(W.localStorage.getItem('yawm.srbroken')||0)>=2;}catch(e){return false;}}
+function srFail(){
+  try{
+    var n=+(W.localStorage.getItem('yawm.srbroken')||0)+1;
+    W.localStorage.setItem('yawm.srbroken',String(n));
+    return n;
+  }catch(e){return 0;}
+}
+
+function srAlts(cb,cfgIn){
   var R=W.SpeechRecognition||W.webkitSpeechRecognition;
   if(!R){diagAdd('rec','API غير موجود');cb(null,'unsupported');return null;}
+  var cfg=cfgIn||SRCFG;
   var r=new R();
-  r.lang='en-US';r.interimResults=false;r.maxAlternatives=4;r.continuous=false;
+  if(cfg.lang)r.lang=cfg.lang;
+  r.interimResults=!!cfg.interim;r.maxAlternatives=4;r.continuous=!!cfg.continuous;
+  var held=null;
+  function releaseHold(){
+    if(!held)return;
+    try{var ts=held.getTracks();for(var i=0;i<ts.length;i++)ts[i].stop();}catch(e){}
+    held=null;diagAdd('mic released');
+  }
   var done=false,got=false;
   r.onstart=function(){diagAdd('rec start');};
   r.onaudiostart=function(){diagAdd('rec audiostart');};
@@ -2674,6 +2706,7 @@ function srAlts(cb){
   r.onresult=function(e){
     got=true;done=true;
     diagAdd('rec result');
+    releaseHold();
     var out=[];
     try{
       var res=e.results[0];
@@ -2688,11 +2721,115 @@ function srAlts(cb){
     if(done)return;done=true;
     var k=(e&&e.error)||'error';
     diagAdd('rec error',k);
+    releaseHold();
     cb(null,(k==='no-speech'||k==='aborted')?'no-speech':k);
   };
-  r.onend=function(){diagAdd('rec end');if(done)return;done=true;if(!got)cb(null,'no-speech');};
-  try{r.start();diagAdd('rec start() ok');}catch(e){diagAdd('rec start() failed',(e&&e.name)||e);done=true;cb(null,'busy');}
+  r.onend=function(){diagAdd('rec end');releaseHold();if(done)return;done=true;if(!got)cb(null,'no-speech');};
+  function go(){
+    try{r.start();diagAdd('rec start() ok');}catch(e){diagAdd('rec start() failed',(e&&e.name)||e);done=true;releaseHold();cb(null,'busy');}
+  }
+  if(cfg.hold){
+    var md=null;try{md=navigator.mediaDevices;}catch(e){}
+    if(md&&md.getUserMedia){
+      diagAdd('mic held open');
+      md.getUserMedia({audio:true}).then(function(st){held=st;go();}).catch(function(e){diagAdd('hold failed',(e&&e.name)||e);go();});
+      return r;
+    }
+  }
+  go();
   return r;
+}
+
+/* ---------- 3ب) اختبار المايك: بيقول على الجهاز نفسه إيه السبب ---------- */
+function srTest(cfg,ms){
+  return new Promise(function(res){
+    var t0=Date.now(),fin=false;
+    function fin1(o){if(fin)return;fin=true;res(o);}
+    var r=null;
+    try{
+      r=srAlts(function(alts,err){
+        fin1({ok:!!(alts&&alts.length),text:(alts&&alts[0])||'',err:err||'',secs:((Date.now()-t0)/1000).toFixed(1)});
+      },cfg);
+    }catch(e){fin1({ok:false,text:'',err:(e&&e.name)||'throw',secs:'0'});return;}
+    setTimeout(function(){
+      if(fin)return;
+      try{r&&r.abort();}catch(e){}
+      fin1({ok:false,text:'',err:'timeout',secs:((Date.now()-t0)/1000).toFixed(1)});
+    },ms||7000);
+  });
+}
+function micLevelTest(ms){
+  return new Promise(function(res){
+    var md=null;try{md=navigator.mediaDevices;}catch(e){}
+    if(!md||!md.getUserMedia)return res({ok:false,rms:0,err:'مفيش getUserMedia'});
+    md.getUserMedia({audio:true}).then(function(st){
+      var AC=W.AudioContext||W.webkitAudioContext;
+      if(!AC){try{var ts0=st.getTracks();for(var i0=0;i0<ts0.length;i0++)ts0[i0].stop();}catch(e){}return res({ok:false,rms:0,err:'مفيش AudioContext'});}
+      var ctx,an,src;
+      try{
+        ctx=new AC();src=ctx.createMediaStreamSource(st);an=ctx.createAnalyser();
+        an.fftSize=1024;src.connect(an);
+      }catch(e){
+        try{var ts1=st.getTracks();for(var i1=0;i1<ts1.length;i1++)ts1[i1].stop();}catch(x){}
+        return res({ok:false,rms:0,err:(e&&e.name)||'analyser'});
+      }
+      var buf=new Float32Array(an.fftSize),peak=0,t0=Date.now();
+      (function loop(){
+        try{an.getFloatTimeDomainData(buf);}catch(e){}
+        var sum=0;
+        for(var i=0;i<buf.length;i++){sum+=buf[i]*buf[i];}
+        var rms=Math.sqrt(sum/buf.length);
+        if(rms>peak)peak=rms;
+        if(Date.now()-t0<ms)return requestAnimationFrame(loop);
+        try{src.disconnect();ctx.close();}catch(e){}
+        try{var ts2=st.getTracks();for(var i2=0;i2<ts2.length;i2++)ts2[i2].stop();}catch(e){}
+        res({ok:true,rms:peak,err:''});
+      })();
+    }).catch(function(e){res({ok:false,rms:0,err:(e&&e.name)||'مرفوض'});});
+  });
+}
+var STEST={running:false};
+function diagSelfTest(){
+  if(STEST.running){diagAdd('اختبار','شغال خلاص');return;}
+  STEST.running=true;
+  diagAdd('=== اختبار المايك ===','اتكلم بصوت عادي طول الاختبار');
+  var steps=[
+    {n:'A',d:'زي الحالي: continuous=false + lang=en-US + المايك مسكّر',c:{continuous:false,lang:'en-US',interim:false,hold:false}},
+    {n:'B',d:'continuous=true + lang=en-US',c:{continuous:true,lang:'en-US',interim:false,hold:false}},
+    {n:'C',d:'من غير lang خالص + interim=true',c:{continuous:false,lang:'',interim:true,hold:false}},
+    {n:'D',d:'المايك مفتوح ومتمسوك وقت التعرف',c:{continuous:false,lang:'en-US',interim:false,hold:true}}
+  ];
+  micLevelTest(2500).then(function(lv){
+    var loud=lv.ok&&lv.rms>0.02;
+    diagAdd('مستوى الصوت',(lv.rms?lv.rms.toFixed(3):'0')+(lv.ok?'':' ('+lv.err+')'));
+    diagAdd('المايك بيوصل صوت',loud?'أيوه':(lv.ok?'لأ (ساكت)':'مش عارف'));
+    var i=0,winner=null;
+    function next(){
+      if(i>=steps.length||winner)return finish();
+      var st=steps[i++];
+      diagAdd('اختبار '+st.n,st.d);
+      srTest(st.c,7000).then(function(r){
+        diagAdd('اختبار '+st.n+' نتيجة',(r.ok?('«'+r.text+'»'):('مفيش ('+(r.err||'?')+')'))+'  '+r.secs+'s');
+        if(r.ok)winner=st;
+        setTimeout(next,350);
+      });
+    }
+    function finish(){
+      if(winner){
+        srSaveCfg(winner.c);
+        diagAdd('النتيجة','السبب: اختبار '+winner.n+' هو اللي سمع. التطبيق اتحوّل للإعداد ده');
+        diagAdd('الإعداد الجديد',srCfgStr());
+      }else if(!loud){
+        diagAdd('النتيجة','المايك مش بيوصل صوت للتطبيق أصلاً — المشكلة في الجهاز أو المتصفح، مش في التعرف');
+        diagAdd('الحل','المكالمة هتشتغل بالتسجيل (Groq) بدل التعرف لو عندك مفتاح');
+      }else{
+        diagAdd('النتيجة','المايك بيوصل صوت، بس كل إعدادات التعرف مسمعتش — خدمة الكلام في أندرويد مش شغالة على الجهاز');
+        diagAdd('الحل','المكالمة هتشتغل بالتسجيل (Groq) بدل التعرف لو عندك مفتاح');
+      }
+      STEST.running=false;
+    }
+    next();
+  });
 }
 
 /* ---------------- 4) المخزون والدرجات ---------------- */
@@ -3337,6 +3474,7 @@ function diagToggle(){
     h('div',{class:'cdtop'},h('b',{},'تشخيص الميكروفون'),
       h('button',{class:'cdx',onclick:function(){diagToggle();}},'×')),
     head,body,
+    h('button',{class:'cdbtn',onclick:function(){diagSelfTest();}},'اختبر المايك'),
     h('button',{class:'cdbtn',onclick:function(){
       try{
         var txt=wrap.innerText;
@@ -3471,6 +3609,54 @@ function callMicTap(){
   callListen(false);
 }
 
+/* السماع بالتعرف فشل؟ نسجّل الصوت ونفرّغه — نفس مسار نطقي */
+var RECFALLBACK={busy:false};
+function callRecFallback(reason){
+  if(!CALL.live||CALL.turn!=='listen')return;
+  if(RECFALLBACK.busy)return;
+  var hasKey=!!(GQKEY||GKEY);
+  if(!hasKey){
+    CALL.busy=false;CALL.turn='you';callUI();
+    if(CALL.ui)CALL.ui.state.textContent='السماع مش شغال — اكتب ردك';
+    showTypeBox('السماع مش شغال على الجهاز ('+reason+'). اكتب ردك والمكالمة تكمل عادي');
+    return;
+  }
+  RECFALLBACK.busy=true;
+  CALL.busy=false;
+  var epoch=CALL.epoch;
+  if(CALL.ui)CALL.ui.state.textContent='بتكلم… اتكلم دلوقتي';
+  diagAdd('تسجيل بدل التعرف',reason);
+  var p=null;
+  try{p=W.recordWav(5000);}catch(e){p=Promise.reject(e);}
+  Promise.resolve(p).then(function(wav){
+    try{diagAdd('مستوى التسجيل',(typeof LASTPEAK==='number'?LASTPEAK.toFixed(3):'?'));}catch(e){}
+    if(!CALL.live||epoch!==CALL.epoch){RECFALLBACK.busy=false;return;}
+    if(CALL.ui)CALL.ui.state.textContent='بسمع اللي قلته…';
+    return Promise.resolve(W.transcribe(wav)).then(function(t){
+      RECFALLBACK.busy=false;
+      if(!CALL.live||epoch!==CALL.epoch)return;
+      var txt=String(t||'').trim();
+      if(txt){
+        diagAdd('التسجيل سمع',txt.slice(0,50));
+        hideTypeBox();
+        CALL.miss=0;
+        CALL.turn='think';callUI();
+        callTurn(txt);
+      }else{
+        CALL.turn='you';callUI();
+        if(CALL.ui)CALL.ui.state.textContent='ماسمعتك — اضغط المايك تاني';
+        showTypeBox('مفيش صوت واضح — اضغط المايك وجرّب تاني أو اكتب ردك');
+      }
+    });
+  }).catch(function(e){
+    RECFALLBACK.busy=false;
+    diagAdd('التسجيل فشل',(e&&e.message)||String(e));
+    if(!CALL.live)return;
+    CALL.turn='you';callUI();
+    if(CALL.ui)CALL.ui.state.textContent='التسجيل مش شغال — اكتب ردك';
+    showTypeBox('تسجيل الصوت مش شغال — اكتب ردك والمكالمة تكمل');
+  });
+}
 function callListen(auto){
   if(!CALL.live||CALL.turn!=='you')return;
   if(CALL.muted){if(CALL.ui)CALL.ui.state.textContent='الميكروفون مكتوم';return;}
@@ -3510,16 +3696,21 @@ function callListen(auto){
   });
   function startRec(){
   if(!CALL.live||CALL.turn!=='listen')return;
-  diagAdd('فتح المايك');
+  if(srBroken()){
+    diagAdd('SR متخطّى','التعرف فشل قبل كده — تسجيل مباشر');
+    callRecFallback('sr-broken');
+    return;
+  }
+  diagAdd('فتح المايك',srCfgStr());
   if(CALL.wd){clearTimeout(CALL.wd);}
   CALL.wd=setTimeout(function(){
     if(!CALL.live||CALL.turn!=='listen')return;
     diagAdd('watchdog','مفيش نتيجة');
     CALL.busy=false;
     try{CALL.rec&&CALL.rec.abort();}catch(e){}
-    CALL.turn='you';callUI();
-    if(CALL.ui)CALL.ui.state.textContent='ماسمعتك — اكتب ردك';
-    showTypeBox('مفيش صوت وصل من الميكروفون — اكتب ردك والمكالمة تكمل');
+    CALL.turn='listen';callUI();
+    srFail();
+    callRecFallback('watchdog');
   },9000);
   CALL.rec=srAlts(function(alts,err){
     if(CALL.wd){clearTimeout(CALL.wd);CALL.wd=null;}
@@ -3706,6 +3897,15 @@ W.parseReply=function(raw){
   }catch(e){}
   return out;
 };
+
+/* للتشخيص من بره */
+W.diagSelfTest=diagSelfTest;
+W.diagToggle=diagToggle;
+W.srTest=srTest;
+W.micLevelTest=micLevelTest;
+W.srCfgStr=function(){return srCfgStr();};
+W.srReset=function(){try{W.localStorage.removeItem('yawm.srbroken');W.localStorage.removeItem('yawm.srcfg');}catch(e){}};
+W.callRecFallback=callRecFallback;
 
 })();
 
